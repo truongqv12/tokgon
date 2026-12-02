@@ -1,0 +1,110 @@
+name: Release Static Binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to publish (e.g. v1.1.0 or v1.1.0-rc.1)'
+        required: true
+        type: string
+      prerelease:
+        description: 'Mark release as pre-release (RC)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+      - run: CGO_ENABLED=0 go test -v ./...
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+
+      - name: Build 6 Pure-Go Static Binaries (CentOS/Linux, macOS, Windows)
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          VER="${TAG#v}"
+          mkdir -p dist
+
+          TARGETS=(
+            "linux amd64"
+            "linux arm64"
+            "darwin arm64"
+            "darwin amd64"
+            "windows amd64"
+            "windows arm64"
+          )
+
+          for target in "${TARGETS[@]}"; do
+            read -r GOOS GOARCH <<< "$target"
+            BIN="tokgon"
+            if [ "$GOOS" = "windows" ]; then
+              BIN="tokgon.exe"
+            fi
+
+            STAGE="stage_${GOOS}_${GOARCH}"
+            mkdir -p "$STAGE"
+
+            echo "Building static binary for ${GOOS}/${GOARCH} (v${VER})..."
+            CGO_ENABLED=0 GOOS="$GOOS" GOARCH="$GOARCH" go build \
+              -trimpath \
+              -ldflags="-s -w -X tokgon/internal/config.Version=${VER} -X tokgon/internal/config.DefaultGitHubRepo=${REPO_SLUG}" \
+              -o "${STAGE}/${BIN}" \
+              ./cmd/tokgon
+
+            cp README.md LICENSE "$STAGE/" 2>/dev/null || true
+
+            if [ "$GOOS" = "windows" ]; then
+              (cd "$STAGE" && zip -q "../dist/tokgon_${GOOS}_${GOARCH}.zip" "$BIN" README.md LICENSE)
+            else
+              tar -C "$STAGE" -czf "dist/tokgon_${GOOS}_${GOARCH}.tar.gz" "$BIN" README.md LICENSE
+            fi
+            rm -rf "$STAGE"
+          done
+
+          (cd dist && sha256sum tokgon_* > checksums.txt)
+          cat dist/checksums.txt
+
+      - name: Create Tag if Workflow Dispatched
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -f "$INPUT_TAG"
+          git push origin "$INPUT_TAG" --force
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Tokgon ${{ inputs.tag || github.ref_name }}
+          prerelease: ${{ inputs.prerelease || contains(github.ref_name, '-rc') }}
+          generate_release_notes: true
+          files: |
+            dist/tokgon_*
+            dist/checksums.txt

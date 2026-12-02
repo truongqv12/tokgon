@@ -1,0 +1,250 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 740" width="100%" height="100%" role="img" aria-label="Tokgon Standard Workflow, AgentKit Integration, and 4-Tier Smart Rotation Architecture">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#060c18"/>
+      <stop offset="50%" stop-color="#0b1324"/>
+      <stop offset="100%" stop-color="#080f1d"/>
+    </linearGradient>
+    <linearGradient id="coreGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f2942"/>
+      <stop offset="100%" stop-color="#101c34"/>
+    </linearGradient>
+    <linearGradient id="tealGlow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1e293b" stroke-width="0.6" opacity="0.45"/>
+    </pattern>
+  </defs>
+
+  <style>
+    .font { font-family: 'Segoe UI', Arial, sans-serif; }
+    .mono { font-family: Consolas, 'Courier New', monospace; }
+    .flow-cyan { stroke-dasharray: 7 7; animation: dashMove 1.4s linear infinite; }
+    .flow-green { stroke-dasharray: 8 6; animation: dashMove 1.0s linear infinite; }
+    .flow-orange { stroke-dasharray: 8 6; animation: dashMove 1.2s linear infinite; }
+    .flow-amber { stroke-dasharray: 5 7; animation: dashMove 1.9s linear infinite; }
+    .pulse-badge { animation: pulseOp 2.4s ease-in-out infinite; }
+    @keyframes dashMove { to { stroke-dashoffset: -28; } }
+    @keyframes pulseOp { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+  </style>
+
+  <!-- Background -->
+  <rect width="1200" height="740" rx="16" fill="url(#bgGrad)"/>
+  <rect width="1200" height="740" rx="16" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1198" height="738" rx="15" fill="none" stroke="#1e3a5f" stroke-width="1.5"/>
+
+  <!-- Header Bar -->
+  <rect x="28" y="20" width="1144" height="56" rx="12" fill="#0f172a" stroke="#26354d"/>
+  <rect x="44" y="33" width="32" height="30" rx="8" fill="url(#tealGlow)"/>
+  <text x="60" y="53" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800" class="font">TG</text>
+  <text x="88" y="45" fill="#f8fafc" font-size="16" font-weight="700" class="font">Tokgon — System-1 Token Diet, AgentKit Companion &amp; 4-Tier Clef/Jev Pool</text>
+  <text x="88" y="64" fill="#94a3b8" font-size="11.5" class="mono">Static Go Binary (CGO_ENABLED=0) · 0 MB Idle RAM · Coding / Research / Content / Ops · Zero Command Blocking</text>
+  <g class="pulse-badge">
+    <rect x="975" y="35" width="180" height="26" rx="13" fill="#064e3b" stroke="#10b981"/>
+    <circle cx="992" cy="48" r="4.5" fill="#34d399"/>
+    <text x="1004" y="52" fill="#a7f3d0" font-size="11" font-weight="700" class="mono">AGENTKIT READY · $0</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- TOP RIBBON: 5-STEP STANDARD WORKING FLOW                              -->
+  <!-- ===================================================================== -->
+  <rect x="28" y="88" width="1144" height="68" rx="12" fill="#0d182c" stroke="#1e3a5f"/>
+  <text x="46" y="110" fill="#5eead4" font-size="11" font-weight="700" letter-spacing="0.06em" class="font">STANDARD WORKING FLOW</text>
+
+  <rect x="46" y="118" width="198" height="28" rx="6" fill="#132238" stroke="#38bdf8"/>
+  <text x="145" y="136" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="700" class="font">1. Prompt / AgentKit Task</text>
+  <path d="M 246 132 L 268 132" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrowCyan)"/>
+
+  <rect x="272" y="118" width="212" height="28" rx="6" fill="#132238" stroke="#14b8a6"/>
+  <text x="378" y="136" text-anchor="middle" fill="#ccfbf1" font-size="11" font-weight="700" class="font">2. 80-Tok Rule Routes Noise</text>
+  <path d="M 486 132 L 508 132" stroke="#22c55e" stroke-width="1.8" marker-end="url(#arrowGreen)"/>
+
+  <rect x="512" y="118" width="218" height="28" rx="6" fill="#132238" stroke="#f97316"/>
+  <text x="621" y="136" text-anchor="middle" fill="#ffedd5" font-size="11" font-weight="700" class="font">3. System-1 Clef/Jev Scores</text>
+  <path d="M 732 132 L 754 132" stroke="#f97316" stroke-width="1.8" marker-end="url(#arrowOrange)"/>
+
+  <rect x="758" y="118" width="198" height="28" rx="6" fill="#132238" stroke="#22c55e"/>
+  <text x="857" y="136" text-anchor="middle" fill="#dcfce7" font-size="11" font-weight="700" class="font">4. -62% to -91% Slim Input</text>
+  <path d="M 958 132 L 980 132" stroke="#22c55e" stroke-width="1.8" marker-end="url(#arrowGreen)"/>
+
+  <rect x="984" y="118" width="172" height="28" rx="6" fill="#132238" stroke="#fbbf24"/>
+  <text x="1070" y="136" text-anchor="middle" fill="#fef3c7" font-size="11" font-weight="700" class="font">5. Stop Audit &amp; ROI</text>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 1: AI AGENTS & AGENTKIT ECOSYSTEM                              -->
+  <!-- ===================================================================== -->
+  <rect x="28" y="172" width="268" height="544" rx="14" fill="#0f172a" stroke="#26354d" stroke-dasharray="4 3"/>
+  <text x="46" y="198" fill="#38bdf8" font-size="12" font-weight="700" class="font">1. AGENTS &amp; AGENTKIT</text>
+  <text x="46" y="215" fill="#64748b" font-size="11" class="font">Desktop, SSH Server &amp; npx skills</text>
+
+  <!-- AgentKit + Claude Code -->
+  <rect x="46" y="232" width="232" height="104" rx="10" fill="#131c2e" stroke="#f59e0b" stroke-width="1.3"/>
+  <circle cx="66" cy="254" r="6" fill="#f59e0b"/>
+  <text x="80" y="258" fill="#fef3c7" font-size="13.5" font-weight="700" class="font">Claude Code + AgentKit</text>
+  <text x="60" y="280" fill="#94a3b8" font-size="11" class="mono">~/.claude.json + rules/tokgon.md</text>
+  <text x="60" y="298" fill="#94a3b8" font-size="11" class="mono">ak-cook · ak-debug · ak-research</text>
+  <text x="60" y="316" fill="#fbbf24" font-size="11" class="mono">projects/**/*.jsonl (msg dedup)</text>
+
+  <!-- Antigravity -->
+  <rect x="46" y="352" width="232" height="104" rx="10" fill="#131c2e" stroke="#3b82f6" stroke-width="1.3"/>
+  <circle cx="66" cy="374" r="6" fill="#3b82f6"/>
+  <text x="80" y="378" fill="#dbeafe" font-size="13.5" font-weight="700" class="font">Google Antigravity</text>
+  <text x="60" y="400" fill="#94a3b8" font-size="11" class="mono">mcp_config.json + skills/tokgon</text>
+  <text x="60" y="418" fill="#94a3b8" font-size="11" class="mono">hooks.json (Safe Stop Coexist)</text>
+  <text x="60" y="436" fill="#60a5fa" font-size="11" class="mono">brain/**/transcript.jsonl</text>
+
+  <!-- Codex CLI -->
+  <rect x="46" y="472" width="232" height="104" rx="10" fill="#131c2e" stroke="#10b981" stroke-width="1.3"/>
+  <circle cx="66" cy="494" r="6" fill="#10b981"/>
+  <text x="80" y="498" fill="#d1fae5" font-size="13.5" font-weight="700" class="font">Codex CLI / Cursor / OpenCode</text>
+  <text x="60" y="520" fill="#94a3b8" font-size="11" class="mono">~/.codex/config.toml (MCP)</text>
+  <text x="60" y="538" fill="#94a3b8" font-size="11" class="mono">npx skills add truongqv12/tokgon</text>
+  <text x="60" y="556" fill="#34d399" font-size="11" class="mono">CentOS 7-9 / Linux / macOS / Win</text>
+
+  <!-- Non-blocking guarantee -->
+  <rect x="46" y="594" width="232" height="104" rx="10" fill="#0b1526" stroke="#1e293b"/>
+  <text x="60" y="616" fill="#38bdf8" font-size="11.5" font-weight="700" class="font">92.4% Prompt Cache Protected</text>
+  <text x="60" y="636" fill="#94a3b8" font-size="10.8" class="font">• Never switches LLM mid-session</text>
+  <text x="60" y="654" fill="#94a3b8" font-size="10.8" class="font">• Never blocks PreToolUse commands</text>
+  <text x="60" y="672" fill="#94a3b8" font-size="10.8" class="font">• ~80-token ultra-light policy rule</text>
+  <text x="60" y="690" fill="#4ade80" font-size="10.8" class="mono">• 100.0% Error Line Recall verified</text>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 2: TOKGON CORE ENGINE                                          -->
+  <!-- ===================================================================== -->
+  <rect x="366" y="172" width="356" height="544" rx="14" fill="url(#coreGrad)" stroke="#0ea5e9" stroke-width="1.6"/>
+  <text x="386" y="198" fill="#38bdf8" font-size="12" font-weight="700" class="font">2. TOKGON RUNTIME (SINGLE BINARY)</text>
+  <text x="386" y="215" fill="#94a3b8" font-size="11" class="mono">tokgon v1.0.0 · Pure Go · SQLite WAL</text>
+
+  <!-- Module A: Token Savers -->
+  <rect x="386" y="232" width="316" height="126" rx="10" fill="#0f172a" stroke="#14b8a6" stroke-width="1.3"/>
+  <text x="402" y="254" fill="#5eead4" font-size="13" font-weight="700" class="font">MCP Context Diet &amp; System-1 Tools</text>
+  <text x="402" y="275" fill="#cbd5e1" font-size="11" class="mono">• tokgon_filter_log (-62% to -91%)</text>
+  <text x="402" y="293" fill="#94a3b8" font-size="10.6" class="font">  ANSI strip + dedup + atomic Noul chunks</text>
+  <text x="402" y="313" fill="#cbd5e1" font-size="11" class="mono">• tokgon_rank_context (Top-8 files)</text>
+  <text x="402" y="333" fill="#cbd5e1" font-size="11" class="mono">• tokgon_decide (noul / choice / score)</text>
+
+  <!-- Module B: Privacy & Redactor -->
+  <rect x="386" y="372" width="316" height="78" rx="10" fill="#0f172a" stroke="#6366f1" stroke-width="1.2"/>
+  <text x="402" y="394" fill="#a5b4fc" font-size="13" font-weight="700" class="font">Privacy Guard &amp; Structured State</text>
+  <text x="402" y="414" fill="#94a3b8" font-size="11" class="font">Scrubs .env, Bearer, sk-*, apikey_*, JWT</text>
+  <text x="402" y="432" fill="#c7d2fe" font-size="11" class="mono">Native JSON StateObj &lt; 12 KB cap</text>
+
+  <!-- Module C: Telemetry, Audit & Bench -->
+  <rect x="386" y="464" width="316" height="128" rx="10" fill="#0f172a" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="402" y="486" fill="#93c5fd" font-size="13" font-weight="700" class="font">Workflow Auditor &amp; Live Benchmark</text>
+  <text x="402" y="506" fill="#cbd5e1" font-size="11" class="mono">• tokgon stats  (&lt;110ms delta sync)</text>
+  <text x="402" y="525" fill="#cbd5e1" font-size="11" class="mono">• tokgon audit  (0-100 Score + ROI)</text>
+  <text x="402" y="544" fill="#cbd5e1" font-size="11" class="mono">• tokgon bench  (Before/After - 220 tok)</text>
+  <text x="402" y="563" fill="#60a5fa" font-size="11" class="mono">• tokgon dashboard (Web UI + SSH)</text>
+
+  <!-- Module D: GitHub Self-Updater -->
+  <rect x="386" y="606" width="316" height="92" rx="10" fill="#0f172a" stroke="#475569"/>
+  <text x="402" y="628" fill="#f1f5f9" font-size="12.5" font-weight="700" class="font">Zero-Server GitHub Release Updater</text>
+  <text x="402" y="648" fill="#94a3b8" font-size="11" class="mono">tokgon update · SHA-256 checksums.txt</text>
+  <text x="402" y="666" fill="#94a3b8" font-size="11" class="font">OS Keychain / CredMgr / XDG 0600 Vault</text>
+  <text x="402" y="684" fill="#34d399" font-size="10.8" class="mono">truongqv12/tokgon · 6 Static Targets</text>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 3: 4-TIER COST-SAVING ROTATION POOL                            -->
+  <!-- ===================================================================== -->
+  <rect x="796" y="172" width="376" height="544" rx="14" fill="#0f172a" stroke="#26354d"/>
+  <text x="816" y="198" fill="#4ade80" font-size="12" font-weight="700" class="font">3. 4-TIER CLEF / JEV ROTATION POOL</text>
+  <text x="816" y="215" fill="#94a3b8" font-size="11" class="mono">Strategy: free-first | fastest | round-robin</text>
+
+  <!-- Tier 0: SQLite Cache -->
+  <rect x="816" y="232" width="336" height="86" rx="10" fill="#07261e" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="832" y="255" fill="#4ade80" font-size="13" font-weight="700" class="font">Tier 0 · SQLite SHA-256 Decision Cache</text>
+  <text x="832" y="276" fill="#a7f3d0" font-size="11.2" class="mono">0 ms latency · 0 Neurons · $0.00 cost</text>
+  <text x="832" y="296" fill="#86efac" font-size="10.8" class="font">Instant hit on repeated logs, states &amp; rubrics</text>
+
+  <!-- Tier 1: Cloudflare Clef Free Pool -->
+  <rect x="816" y="334" width="336" height="152" rx="10" fill="#1c1613" stroke="#f97316" stroke-width="1.6"/>
+  <text x="832" y="357" fill="#fb923c" font-size="13" font-weight="700" class="font">Tier 1 · Cloudflare Clef Free Pool ($0)</text>
+  <text x="832" y="376" fill="#fed7aa" font-size="11" class="mono">@cf/cloudflare/clef-flash (0 out tokens)</text>
+  <rect x="832" y="388" width="96" height="40" rx="6" fill="#291d18" stroke="#ea580c"/>
+  <text x="880" y="405" text-anchor="middle" fill="#fdba74" font-size="10.5" font-weight="700" class="mono">cf-free-1</text>
+  <text x="880" y="420" text-anchor="middle" fill="#4ade80" font-size="10" class="mono">9,000 N/d</text>
+
+  <rect x="936" y="388" width="96" height="40" rx="6" fill="#291d18" stroke="#ea580c"/>
+  <text x="984" y="405" text-anchor="middle" fill="#fdba74" font-size="10.5" font-weight="700" class="mono">cf-free-2</text>
+  <text x="984" y="420" text-anchor="middle" fill="#4ade80" font-size="10" class="mono">9,000 N/d</text>
+
+  <rect x="1040" y="388" width="96" height="40" rx="6" fill="#291d18" stroke="#64748b" stroke-dasharray="3 2"/>
+  <text x="1088" y="405" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700" class="mono">cf-free-N</text>
+  <text x="1088" y="420" text-anchor="middle" fill="#f87171" font-size="9.5" class="mono">429-&gt;00:00Z</text>
+
+  <text x="832" y="448" fill="#cbd5e1" font-size="10.6" class="font">• Least-used wear-leveling across N × 9k Neurons</text>
+  <text x="832" y="466" fill="#cbd5e1" font-size="10.6" class="font">• Auto-cooldown on 429 &amp; instant next-account retry</text>
+
+  <!-- Tier 2: TypeSafe Jev Backup -->
+  <rect x="816" y="502" width="336" height="94" rx="10" fill="#1e1b12" stroke="#eab308" stroke-width="1.3"/>
+  <text x="832" y="525" fill="#fde047" font-size="13" font-weight="700" class="font">Tier 2 · TypeSafe Jev Overflow Pool</text>
+  <text x="832" y="545" fill="#fef08a" font-size="11" class="mono">jev-latest (P50=207ms · $0.042/1M in)</text>
+  <text x="832" y="564" fill="#cbd5e1" font-size="10.6" class="font">Invoked only when all Tier-1 Free accounts hit cap</text>
+  <text x="832" y="582" fill="#94a3b8" font-size="10.5" class="mono">100% System One OpenAPI v0.2.0 parity</text>
+
+  <!-- Tier 3: Local Go Safe Landing -->
+  <rect x="816" y="612" width="336" height="86" rx="10" fill="#111827" stroke="#64748b" stroke-width="1.2"/>
+  <text x="832" y="635" fill="#e2e8f0" font-size="13" font-weight="700" class="font">Tier 3 · Local Deterministic Fallback</text>
+  <text x="832" y="655" fill="#94a3b8" font-size="11" class="mono">&lt; 2 ms · Works 100% Offline / Air-Gapped</text>
+  <text x="832" y="675" fill="#94a3b8" font-size="10.6" class="font">Zero session interruption even without internet</text>
+
+  <!-- ===================================================================== -->
+  <!-- ANIMATED CONNECTOR ROUTES + MOVING DATA PACKETS                       -->
+  <!-- ===================================================================== -->
+  <path d="M 278 284 L 384 284" fill="none" stroke="#38bdf8" stroke-width="2.2" class="flow-cyan" marker-end="url(#arrowCyan)"/>
+  <path d="M 278 404 L 384 404" fill="none" stroke="#38bdf8" stroke-width="2.2" class="flow-cyan" marker-end="url(#arrowCyan)"/>
+  <path d="M 278 524 L 384 524" fill="none" stroke="#38bdf8" stroke-width="2.2" class="flow-cyan" marker-end="url(#arrowCyan)"/>
+
+  <path d="M 702 275 L 814 275" fill="none" stroke="#22c55e" stroke-width="2.4" class="flow-green" marker-end="url(#arrowGreen)"/>
+  <path d="M 702 410 L 814 410" fill="none" stroke="#f97316" stroke-width="2.5" class="flow-orange" marker-end="url(#arrowOrange)"/>
+  <path d="M 702 525 L 756 525 L 756 549 L 814 549" fill="none" stroke="#fbbf24" stroke-width="1.8" class="flow-amber" marker-end="url(#arrowAmber)"/>
+  <path d="M 702 555 L 742 555 L 742 655 L 814 655" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 5" marker-end="url(#arrowSlate)"/>
+
+  <path d="M 984 486 L 984 500" fill="none" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arrowAmber)"/>
+
+  <!-- 60fps SMIL Orbs -->
+  <circle r="4.5" fill="#38bdf8" filter="url(#softGlow)">
+    <animateMotion dur="2.1s" repeatCount="indefinite" path="M 278 284 L 384 284"/>
+  </circle>
+  <circle r="4.5" fill="#38bdf8" filter="url(#softGlow)">
+    <animateMotion dur="2.4s" begin="0.6s" repeatCount="indefinite" path="M 278 404 L 384 404"/>
+  </circle>
+  <circle r="4.5" fill="#34d399" filter="url(#softGlow)">
+    <animateMotion dur="2.7s" begin="1.1s" repeatCount="indefinite" path="M 278 524 L 384 524"/>
+  </circle>
+  <circle r="5" fill="#4ade80" filter="url(#softGlow)">
+    <animateMotion dur="1.6s" repeatCount="indefinite" path="M 702 275 L 814 275"/>
+  </circle>
+  <circle r="5" fill="#fb923c" filter="url(#softGlow)">
+    <animateMotion dur="1.9s" begin="0.5s" repeatCount="indefinite" path="M 702 410 L 814 410"/>
+  </circle>
+  <circle r="4" fill="#fde047" filter="url(#softGlow)">
+    <animateMotion dur="3.4s" begin="1.2s" repeatCount="indefinite" path="M 702 525 L 756 525 L 756 549 L 814 549"/>
+  </circle>
+</svg>

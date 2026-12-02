@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Tokgon — End-to-End Working Workflow (Context Diet, System-1 Routing & Audit)",
+    "subtitle": "Saves 62%-91% noise tokens while keeping 92.4% Prompt Cache warm and never blocking shell commands",
+    "animation": "trace",
+    "views": [
+      {
+        "id": "context-diet",
+        "title": "1. Context Diet Before LLM Reads",
+        "narrative": "When an AI agent hits a huge log (>300 lines) or unfamiliar folder, Tokgon compresses and ranks locally first, keeping noisy tokens out of the main LLM context window.",
+        "focus_nodes": ["task-start", "agent-plan", "noise-check", "mcp-filter-rank", "clean-context"]
+      },
+      {
+        "id": "pool-failover",
+        "title": "2. 4-Tier Free-First System-1 Pool",
+        "narrative": "Checks SHA-256 SQLite cache first (0ms), rotates across free Cloudflare Clef accounts ($0), overflows to TypeSafe Jev only if free caps hit 429, and always falls back safely to Local Go.",
+        "focus_nodes": ["cache-lookup", "cf-free-pool", "jev-backup", "local-engine"]
+      }
+    ]
+  },
+  "lanes": [
+    { "id": "lane-user", "label": "User Task", "role": "user" },
+    { "id": "lane-agent", "label": "AI Agent (System-2 LLM)", "role": "orchestrator" },
+    { "id": "lane-tokgon", "label": "Tokgon Runtime (MCP & Hook)", "role": "worker" },
+    { "id": "lane-pool", "label": "4-Tier Clef/Jev Pool", "role": "system" }
+  ],
+  "steps": [
+    { "id": "task-start", "label": "Assign Coding / Research / Ops Task", "kind": "start", "lane": "lane-user" },
+    { "id": "agent-plan", "label": "Keep Primary Model & 92% Cache Warm", "kind": "action", "lane": "lane-agent" },
+    { "id": "noise-check", "label": "Log >300 Lines or Unfamiliar Tree?", "kind": "decision", "lane": "lane-agent" },
+    { "id": "direct-exec", "label": "Run Normal Tool / Command Directly", "kind": "action", "lane": "lane-agent" },
+    { "id": "mcp-filter-rank", "label": "Scrub Secrets + Dedup / Scan Candidates", "kind": "subprocess", "lane": "lane-tokgon" },
+    { "id": "cache-lookup", "label": "Tier 0: SQLite SHA-256 Cache Hit?", "kind": "decision", "lane": "lane-pool" },
+    { "id": "cf-free-pool", "label": "Tier 1: Cloudflare Clef Free ($0)", "kind": "action", "lane": "lane-pool" },
+    { "id": "jev-backup", "label": "Tier 2: TypeSafe Jev (~207ms)", "kind": "action", "lane": "lane-pool" },
+    { "id": "local-engine", "label": "Tier 3: Local Go Fallback (<2ms)", "kind": "action", "lane": "lane-pool" },
+    { "id": "clean-context", "label": "Return -62% to -91% Slim Context", "kind": "action", "lane": "lane-tokgon" },
+    { "id": "stop-hook", "label": "End-of-Turn Stop Audit (Shadow/1-Retry)", "kind": "subprocess", "lane": "lane-tokgon" },
+    { "id": "audit-ledger", "label": "Update SQLite Stats, Audit & A/B Bench", "kind": "action", "lane": "lane-tokgon" },
+    { "id": "done-verified", "label": "Deliver Verified Result & Token ROI", "kind": "terminal-success", "lane": "lane-user" }
+  ],
+  "transitions": [
+    { "from": "task-start", "to": "agent-plan", "label": "User Prompt", "kind": "normal" },
+    { "from": "agent-plan", "to": "noise-check", "label": "80-tok Rule", "kind": "normal" },
+    { "from": "noise-check", "to": "direct-exec", "label": "No (Short/Known)", "kind": "branch-false" },
+    { "from": "noise-check", "to": "mcp-filter-rank", "label": "Yes (MCP Call)", "kind": "branch-true" },
+    { "from": "mcp-filter-rank", "to": "cache-lookup", "label": "Atomic Nouls", "kind": "normal" },
+    { "from": "cache-lookup", "to": "clean-context", "label": "Hit (0ms)", "kind": "branch-true" },
+    { "from": "cache-lookup", "to": "cf-free-pool", "label": "Miss", "kind": "branch-false" },
+    { "from": "cf-free-pool", "to": "clean-context", "label": "Scored ($0)", "kind": "normal" },
+    { "from": "cf-free-pool", "to": "jev-backup", "label": "All 429 Cap", "kind": "exception" },
+    { "from": "jev-backup", "to": "clean-context", "label": "Scored", "kind": "normal" },
+    { "from": "jev-backup", "to": "local-engine", "label": "Offline", "kind": "exception" },
+    { "from": "local-engine", "to": "clean-context", "label": "Safe Score", "kind": "normal" },
+    { "from": "clean-context", "to": "direct-exec", "label": "100% Error Recall", "kind": "normal" },
+    { "from": "direct-exec", "to": "stop-hook", "label": "Turn Idle", "kind": "normal" },
+    { "from": "stop-hook", "to": "audit-ledger", "label": "Record Metrics", "kind": "normal" },
+    { "from": "audit-ledger", "to": "done-verified", "label": "tokgon stats / audit", "kind": "normal" }
+  ]
+}

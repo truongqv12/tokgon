@@ -1,0 +1,16 @@
+# Root compiled binaries & build staging (anchored with / so cmd/tokgon & skills/tokgon are tracked!)
+/tokgon
+/tokgon.exe
+*.exe
+*.old
+*.new
+/dist/
+/stage_*/
+
+# Local SQLite databases & secrets
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+credentials.json

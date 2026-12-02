@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tokgon — System-1 Token Diet, Clef/Jev Router &amp; AI Agent Auditor</title>
+  <meta name="description" content="Single-binary open-source toolkit pairing System-1 Decision Models (Cloudflare Clef & TypeSafe Jev) with deterministic analysis to cut 62%-91% noisy context tokens at $0/month." />
+  <style>
+    :root {
+      --bg: #050a14;
+      --panel: #0d1628;
+      --panel-2: #132038;
+      --border: #1e3252;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --teal: #14b8a6;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --orange: #f97316;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #0d213f 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+    /* Sticky Navbar */
+    nav {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(5, 10, 20, 0.82);
+      border-bottom: 1px solid rgba(30, 50, 82, 0.7);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #0d9488, #2563eb);
+      display: flex; align-items: center; justify-content: center; font-size: 14px; color: #fff;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .lang-switch {
+      display: inline-flex; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    }
+    .lang-btn {
+      background: transparent; border: none; color: var(--muted); padding: 6px 11px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .lang-btn.active { background: #172554; color: #fff; }
+    .btn-gh {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: linear-gradient(135deg, #0d9488, #2563eb);
+      color: #fff; font-weight: 700; font-size: 13.5px; padding: 8px 16px; border-radius: 9px;
+      box-shadow: 0 4px 18px rgba(13, 148, 136, 0.3);
+    }
+
+    /* Hero */
+    .hero { text-align: center; padding: 68px 0 44px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 14px; border-radius: 999px;
+      background: rgba(20, 184, 166, 0.13); border: 1px solid rgba(20, 184, 166, 0.4);
+      color: #5eead4; font-size: 12.5px; font-weight: 700; margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: clamp(32px, 5vw, 54px);
+      line-height: 1.13; font-weight: 850; letter-spacing: -0.03em;
+      max-width: 920px; margin: 0 auto 18px;
+    }
+    .hero p.lead {
+      color: var(--muted); font-size: clamp(16px, 2vw, 19px);
+      max-width: 780px; margin: 0 auto 32px;
+    }
+
+    /* Install Command Box */
+    .install-card {
+      max-width: 780px; margin: 0 auto 44px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; text-align: left;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    }
+    .install-tabs {
+      display: flex; border-bottom: 1px solid var(--border); background: #091120; flex-wrap: wrap;
+    }
+    .itab {
+      padding: 10px 16px; font-size: 12.5px; font-weight: 700; color: var(--muted);
+      cursor: pointer; border: none; background: transparent;
+    }
+    .itab.active { color: var(--cyan); border-bottom: 2px solid var(--cyan); background: var(--panel); }
+    .install-body {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 16px 20px; font-family: Consolas, "Courier New", monospace; font-size: 14px; color: #e2e8f0;
+    }
+    .install-body code { overflow-x: auto; white-space: nowrap; }
+    .copy-btn {
+      background: var(--panel-2); border: 1px solid var(--border); color: #fff;
+      padding: 7px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+    .copy-btn:hover { border-color: var(--teal); color: #5eead4; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 52px;
+    }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+      text-align: left;
+    }
+    .kpi .num { font-size: 30px; font-weight: 850; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .kpi .lbl { font-size: 13px; color: var(--muted); }
+
+    /* Section */
+    section { margin-bottom: 64px; }
+    .sec-head { text-align: center; margin-bottom: 26px; }
+    .sec-head h2 { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+    .sec-head p { color: var(--muted); font-size: 15.5px; max-width: 720px; margin: 0 auto; }
+
+    .media-frame {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    .media-frame video, .media-frame img {
+      width: 100%; height: auto; border-radius: 10px; display: block;
+    }
+
+    .link-pills {
+      display: flex; justify-content: center; gap: 12px; margin-top: 16px; flex-wrap: wrap;
+    }
+    .pill-link {
+      padding: 9px 18px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border);
+      font-size: 13.5px; font-weight: 600; color: #bae6fd;
+    }
+    .pill-link:hover { border-color: var(--cyan); }
+
+    /* Roadmap Cards */
+    .road-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    }
+    @media (max-width: 960px) { .road-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 580px) { .road-grid { grid-template-columns: 1fr; } }
+    .road-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    }
+    .road-ver {
+      display: inline-block; font-family: Consolas, monospace; font-size: 12px; font-weight: 700;
+      padding: 3px 9px; border-radius: 6px; margin-bottom: 10px;
+      background: rgba(56, 189, 248, 0.14); color: var(--cyan);
+    }
+    .road-card h3 { font-size: 16px; margin-bottom: 8px; }
+    .road-card p { font-size: 13.5px; color: var(--muted); }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 32px 0 48px; text-align: center;
+      color: var(--muted); font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="container nav-inner">
+      <div class="brand">
+        <div class="brand-badge">TG</div>
+        <span>Tokgon</span>
+      </div>
+      <div class="nav-actions">
+        <div class="lang-switch">
+          <button class="lang-btn active" data-lang="vi">🇻🇳 VI</button>
+          <button class="lang-btn" data-lang="en">🇬🇧 EN</button>
+          <button class="lang-btn" data-lang="zh">🇨🇳 中文</button>
+        </div>
+        <a class="btn-gh" href="https://github.com/truongqv12/tokgon" target="_blank" rel="noopener">
+          ★ Star on GitHub
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="eyebrow" id="i-eyebrow">Cloudflare Clef + TypeSafe Jev · 1 File Tĩnh · 0 MB RAM Nền</div>
+      <h1 id="i-title">Ứng dụng mô hình quyết định Clef &amp; Jev vào quy trình làm việc cùng AI Agent</h1>
+      <p class="lead" id="i-lead">
+        Đặt dòng mô hình quyết định nhanh (System-1) đúng vai trò sàng lọc dữ liệu và chấm xác suất trước khi đưa vào mô hình chính — giúp giảm 62%–91% token thừa, giữ ổn định 92,4% Prompt Cache mà không cần chặn lệnh terminal.
+      </p>
+
+      <div class="install-card">
+        <div class="install-tabs">
+          <button class="itab active" data-cmd="irm https://raw.githubusercontent.com/truongqv12/tokgon/main/install.ps1 | iex">Windows (PowerShell)</button>
+          <button class="itab" data-cmd="curl -fsSL https://raw.githubusercontent.com/truongqv12/tokgon/main/install.sh | sh">Linux / CentOS / macOS</button>
+          <button class="itab" data-cmd="npx skills add truongqv12/tokgon --skill tokgon">npx skills</button>
+          <button class="itab" data-cmd="claude plugin marketplace add truongqv12/tokgon">Claude Plugin</button>
+        </div>
+        <div class="install-body">
+          <code id="cmdText">irm https://raw.githubusercontent.com/truongqv12/tokgon/main/install.ps1 | iex</code>
+          <button class="copy-btn" id="copyBtn">Copy</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="num" style="color:#4ade80;">-75.5%</div>
+          <div class="lbl" id="k1">Token log rác cắt giảm ròng (đã trừ overhead MCP)</div>
+        </div>
+        <div class="kpi">
+          <div class="num" style="color:#38bdf8;">100.0%</div>
+          <div class="lbl" id="k2">Bảo toàn tuyệt đối dòng lỗi gốc (Panic / FAIL)</div>
+        </div>
+        <div class="kpi">
+          <div class="num" style="color:#fbbf24;">92.4%</div>
+          <div class="lbl" id="k3">Bảo vệ tỷ lệ trúng Prompt Cache trên 1.195 phiên</div>
+        </div>
+        <div class="kpi">
+          <div class="num" style="color:#2dd4bf;">$0 / mo</div>
+          <div class="lbl" id="k4">Xoay tua N tài khoản Cloudflare Clef Free + Jev dự phòng</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2 id="v-title">Video Giới Thiệu &amp; Đối Sánh Thực Tế</h2>
+        <p id="v-sub">Trình diễn kiến trúc System-1 + System-2, xoay tua 4 tầng Clef/Jev và kiểm chứng số liệu thực trên 1.195 phiên làm việc.</p>
+      </div>
+      <div class="media-frame">
+        <video controls preload="metadata" poster="assets/video-poster.png">
+          <source src="assets/tokgon-launch.mp4" type="video/mp4" />
+        </video>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2 id="d-title">Sơ Đồ Phễu Gạn Lọc &amp; Xoay Tua 4 Tầng</h2>
+        <p id="d-sub">Lệnh ngắn đi thẳng 0ms; dữ liệu nhiễu lớn được gạn lọc sạch trước khi đưa vào cửa sổ ngữ cảnh của mô hình chính.</p>
+      </div>
+      <div class="media-frame">
+        <img id="diagImg" src="assets/workflow-animated.vi.svg" alt="Tokgon Animated Workflow Funnel" />
+      </div>
+      <div class="link-pills">
+        <a class="pill-link" href="workflow.html">⚡ Mở Sơ Đồ Luồng Tương Tác (workflow.html)</a>
+        <a class="pill-link" href="architecture.html">🧭 Mở Sơ Đồ Kiến Trúc Tương Tác (architecture.html)</a>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2 id="t-title">Dashboard Định Tuyến Clef / Jev &amp; Terminal Thực Tế</h2>
+        <p id="t-sub">Theo dõi trực tiếp từng lượt gọi qua Clef Free, Jev hay SQLite Cache 0ms, hạn mức ngày và đối chứng số liệu thực.</p>
+      </div>
+      <div class="media-frame" style="margin-bottom:20px;">
+        <img src="assets/dashboard-router-view.png" alt="Tokgon Clef and Jev Router Quota Dashboard" />
+      </div>
+      <div class="media-frame" style="margin-bottom:20px;">
+        <img src="assets/dashboard-flex-card.png" alt="Tokgon 1600x900 Shareable Summary Card" />
+      </div>
+      <div class="media-frame">
+        <img src="assets/terminal-demo.gif" alt="Tokgon Real Terminal Demo" />
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2 id="r-title">Tầm Nhìn Mở Rộng Đa Ngành</h2>
+        <p id="r-sub">Không chỉ dừng ở lập trình — kiến trúc gạn lọc System-1 phục vụ mọi luồng công việc AI hiện đại.</p>
+      </div>
+      <div class="road-grid">
+        <div class="road-card">
+          <span class="road-ver">v1.0 · LIVE</span>
+          <h3>Multi-Agent &amp; Dev</h3>
+          <p>Nén log lớn, xếp hạng file trọng tâm, xoay tua 4 tầng Clef/Jev và kiểm toán phiên làm việc thực tế.</p>
+        </div>
+        <div class="road-card">
+          <span class="road-ver">v1.2 · NEXT</span>
+          <h3>Deep Research &amp; Docs</h3>
+          <p>Chấm xác suất Noul từng chương tài liệu PDF, báo cáo tài chính, hợp đồng pháp lý trước khi tổng hợp.</p>
+        </div>
+        <div class="road-card">
+          <span class="road-ver">v1.4 · OPS</span>
+          <h3>CRM &amp; Data Triage</h3>
+          <p>Lọc nhiễu bảng biểu CSV/JSON lớn và phân luồng hội thoại khách hàng hàng loạt ở mức chi phí $0.</p>
+        </div>
+        <div class="road-card">
+          <span class="road-ver">v2.0 · SWARM</span>
+          <h3>Content &amp; Budget Guard</h3>
+          <p>Kiểm chứng trích dẫn tự động và điều phối ngân sách token thời gian thực cho đội hình đa Agent.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Tokgon Open Source · MIT License · <a href="https://github.com/truongqv12/tokgon" style="color:#38bdf8;">github.com/truongqv12/tokgon</a>
+    </div>
+  </footer>
+
+  <script>
+    const I18N = {
+      vi: {
+        eyebrow: "Cloudflare Clef + TypeSafe Jev · 1 File Tĩnh · 0 MB RAM Nền",
+        title: "Ứng dụng mô hình quyết định Clef & Jev vào quy trình làm việc cùng AI Agent",
+        lead: "Đặt dòng mô hình quyết định nhanh (System-1) đúng vai trò sàng lọc dữ liệu và chấm xác suất trước khi đưa vào mô hình chính — giúp giảm 62%–91% token thừa, giữ ổn định 92,8% Prompt Cache mà không cần chặn lệnh terminal.",
+        k1: "Token log thừa cắt giảm ròng (đã trừ overhead MCP)",
+        k2: "Giữ đủ 100% dòng lỗi gốc (Panic / FAIL / Error)",
+        k3: "Tỷ lệ tận dụng Prompt Cache trên 1.198 phiên thật",
+        k4: "Ưu tiên N khóa Cloudflare Clef miễn phí trước khi xoay sang Jev",
+        vTitle: "Video Giới Thiệu & Đối Chứng Thực Tế",
+        vSub: "Trình bày cách khai thác đúng chuẩn Cloudflare Clef & TypeSafe Jev, cụm xoay tua 4 lớp và số liệu thực trên 1.198 phiên.",
+        dTitle: "Sơ Đồ Hoạt Động & Cụm Định Tuyến 4 Lớp",
+        dSub: "Lệnh ngắn đi thẳng 0ms; dữ liệu dài được tách câu hỏi Noul đơn lẻ + JSON StateObj trước khi đưa vào mô hình chính.",
+        tTitle: "Dashboard Định Tuyến Clef / Jev & Terminal Thực Tế",
+        tSub: "Theo dõi trực tiếp từng lượt gọi qua Clef Free, Jev hay SQLite Cache 0ms, hạn mức ngày và đối chứng số liệu thực.",
+        rTitle: "Mở Rộng Cho Nhiều Mảng Công Việc",
+        rSub: "Không chỉ dành cho lập trình — cơ chế sàng lọc bằng Clef & Jev sẵn sàng cho nghiên cứu tài liệu và vận hành dữ liệu.",
+        diag: "assets/workflow-animated.vi.svg"
+      },
+      en: {
+        eyebrow: "Single Static Binary · 0 MB Idle RAM · $0/mo Clef/Jev Pool Rotation",
+        title: "System-1 Token Diet & Empirical Efficiency Auditor for Every AI Agent",
+        lead: "Pairs fast System-1 Decision Models (Cloudflare Clef & TypeSafe Jev) with deterministic local analysis to cut 62%–91% of noisy context tokens while keeping your 92.4% Prompt Cache warm.",
+        k1: "Net noisy log token reduction (after MCP overhead)",
+        k2: "Root-cause Panic / FAIL / error line recall",
+        k3: "Prompt Cache hit rate preserved across 1,195 sessions",
+        k4: "Free-first rotation across Cloudflare Clef + TypeSafe Jev",
+        vTitle: "Launch Film & Empirical Benchmark Walkthrough",
+        vSub: "See System-1 + System-2 routing, 4-tier failover, and live benchmark evidence across 1,195 real agent sessions.",
+        dTitle: "Visual Context Diet Funnel & 4-Tier Pool",
+        dSub: "Short commands bypass in 0ms; noisy dumps are scrubbed, deduplicated, and Noul-scored before reaching your LLM.",
+        tTitle: "Live Terminal Walkthrough",
+        tSub: "Real execution of tokgon doctor, tokgon bench savings, and tokgon audit.",
+        rTitle: "Beyond Dev: Multi-Domain Roadmap",
+        rSub: "Built for software engineering today and expanding into research, data triage, and multi-agent operations.",
+        diag: "assets/workflow-animated.en.svg"
+      },
+      zh: {
+        eyebrow: "单文件纯静态二进制 · 0 MB 后台常驻 · $0/月 Clef/Jev 智能轮询",
+        title: "基于 System-1 决策模型的 AI Agent 上下文精简与效能审计引擎",
+        lead: "结合 Cloudflare Clef 与 TypeSafe Jev 快速决策模型和本地确定性分析，净削减 62%–91% 冗余上下文 Token，稳守 92.4% Prompt Cache 命中率，绝不拦截终端命令。",
+        k1: "扣除 MCP 开销后的真实日志 Token 净削减比例",
+        k2: "根因 Panic / FAIL 报错行完整召回率",
+        k3: "在 1,195 个真实会话中保持的缓存复用率",
+        k4: "Cloudflare Clef 免费账号池优先轮询 + Jev 自动兜底",
+        vTitle: "产品发布演示与实测基准对比视频",
+        vSub: "直观展示 System-1 降噪漏斗、四层免费优先轮询池以及基于 1,195 个真实会话的实测数据。",
+        dTitle: "可视化降噪漏斗与四层轮询架构",
+        dSub: "常规短任务 0ms 直通；超长日志与陌生目录先脱敏降噪再送入主大模型。",
+        tTitle: "真实终端运行演示",
+        tSub: "实机运行 tokgon doctor、tokgon bench savings 与 tokgon audit。",
+        rTitle: "跨领域未来路线图",
+        rSub: "不止于软件开发——面向深度文档研究、企业数据分流与多智能体预算护栏。",
+        diag: "assets/workflow-animated.en.svg"
+      }
+    };
+
+    document.querySelectorAll('.itab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.itab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('cmdText').textContent = btn.dataset.cmd;
+      });
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      const txt = document.getElementById('cmdText').textContent;
+      await navigator.clipboard.writeText(txt);
+      const b = document.getElementById('copyBtn');
+      b.textContent = 'Copied!';
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const t = I18N[btn.dataset.lang];
+        document.getElementById('i-eyebrow').textContent = t.eyebrow;
+        document.getElementById('i-title').textContent = t.title;
+        document.getElementById('i-lead').textContent = t.lead;
+        document.getElementById('k1').textContent = t.k1;
+        document.getElementById('k2').textContent = t.k2;
+        document.getElementById('k3').textContent = t.k3;
+        document.getElementById('k4').textContent = t.k4;
+        document.getElementById('v-title').textContent = t.vTitle;
+        document.getElementById('v-sub').textContent = t.vSub;
+        document.getElementById('d-title').textContent = t.dTitle;
+        document.getElementById('d-sub').textContent = t.dSub;
+        document.getElementById('t-title').textContent = t.tTitle;
+        document.getElementById('t-sub').textContent = t.tSub;
+        document.getElementById('r-title').textContent = t.rTitle;
+        document.getElementById('r-sub').textContent = t.rSub;
+        document.getElementById('diagImg').src = t.diag;
+      });
+    });
+  </script>
+</body>
+</html>

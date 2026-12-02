@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="100%" height="100%" role="img" aria-label="Tokgon 4-Lane End-to-End Standard Working Workflow">
+  <defs>
+    <linearGradient id="wBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070d19"/>
+      <stop offset="100%" stop-color="#0c1528"/>
+    </linearGradient>
+    <marker id="mCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="mGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e"/>
+    </marker>
+    <marker id="mOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316"/>
+    </marker>
+    <marker id="mAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <style>
+    .f { font-family: 'Segoe UI', Arial, sans-serif; }
+    .m { font-family: Consolas, 'Courier New', monospace; }
+    .trace { stroke-dasharray: 7 6; animation: move 1.3s linear infinite; }
+    @keyframes move { to { stroke-dashoffset: -26; } }
+  </style>
+
+  <rect width="1200" height="560" rx="16" fill="url(#wBg)"/>
+  <rect x="1" y="1" width="1198" height="558" rx="15" fill="none" stroke="#1e3a5f" stroke-width="1.5"/>
+
+  <!-- Title -->
+  <text x="32" y="38" fill="#f8fafc" font-size="16" font-weight="700" class="f">Tokgon — 4-Lane End-to-End Standard Working Flow (System-1 Context Diet + System-2 Execution)</text>
+  <text x="32" y="57" fill="#94a3b8" font-size="11.5" class="m">Interactive reader with keyboard navigation (/ Search, F Fullscreen, M Replay) at docs/workflow-interactive.html</text>
+
+  <!-- Swimlane 1: User & AgentKit -->
+  <rect x="24" y="76" width="1152" height="102" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <rect x="24" y="76" width="168" height="102" rx="10" fill="#132038" stroke="#2563eb"/>
+  <text x="108" y="122" text-anchor="middle" fill="#93c5fd" font-size="12.5" font-weight="700" class="f">LANE 1 · USER</text>
+  <text x="108" y="141" text-anchor="middle" fill="#64748b" font-size="10.5" class="m">Prompt / AgentKit</text>
+
+  <!-- Swimlane 2: AI Agent (System-2) -->
+  <rect x="24" y="190" width="1152" height="108" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <rect x="24" y="190" width="168" height="108" rx="10" fill="#1b1c2e" stroke="#f59e0b"/>
+  <text x="108" y="238" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="700" class="f">LANE 2 · AGENT</text>
+  <text x="108" y="257" text-anchor="middle" fill="#94a3b8" font-size="10.5" class="m">Claude / AGY / Codex</text>
+
+  <!-- Swimlane 3: Tokgon Runtime -->
+  <rect x="24" y="310" width="1152" height="108" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <rect x="24" y="310" width="168" height="108" rx="10" fill="#0b262a" stroke="#14b8a6"/>
+  <text x="108" y="358" text-anchor="middle" fill="#5eead4" font-size="12.5" font-weight="700" class="f">LANE 3 · TOKGON</text>
+  <text x="108" y="377" text-anchor="middle" fill="#94a3b8" font-size="10.5" class="m">MCP &amp; Stop Audit</text>
+
+  <!-- Swimlane 4: 4-Tier Clef/Jev Pool -->
+  <rect x="24" y="430" width="1152" height="108" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <rect x="24" y="430" width="168" height="108" rx="10" fill="#1e1814" stroke="#f97316"/>
+  <text x="108" y="478" text-anchor="middle" fill="#fdba74" font-size="12.5" font-weight="700" class="f">LANE 4 · POOL</text>
+  <text x="108" y="497" text-anchor="middle" fill="#94a3b8" font-size="10.5" class="m">Cache / Clef / Jev</text>
+
+  <!-- Step Nodes -->
+  <!-- S1: Start Task -->
+  <rect x="216" y="99" width="186" height="56" rx="28" fill="#172554" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="309" y="124" text-anchor="middle" fill="#eff6ff" font-size="12" font-weight="700" class="f">1. Assign Task</text>
+  <text x="309" y="142" text-anchor="middle" fill="#93c5fd" font-size="10.5" class="m">Code / Research / Ops</text>
+
+  <!-- S2: Agent Decision -->
+  <rect x="216" y="214" width="186" height="60" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="309" y="240" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700" class="f">2. Check Input Size</text>
+  <text x="309" y="258" text-anchor="middle" fill="#38bdf8" font-size="10.5" class="m">~80-tok Policy Rule</text>
+
+  <!-- S3: Normal Execution -->
+  <rect x="692" y="214" width="214" height="60" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="799" y="240" text-anchor="middle" fill="#f0fdf4" font-size="12" font-weight="700" class="f">6. Execute With Clean Context</text>
+  <text x="799" y="258" text-anchor="middle" fill="#4ade80" font-size="10.5" class="m">92.4% Cache Warm · No Block</text>
+
+  <!-- S4: Tokgon MCP Filter/Rank -->
+  <rect x="438" y="334" width="218" height="60" rx="8" fill="#0d2830" stroke="#14b8a6" stroke-width="1.5"/>
+  <text x="547" y="360" text-anchor="middle" fill="#ccfbf1" font-size="12" font-weight="700" class="f">3. Scrub + Dedup + Chunk</text>
+  <text x="547" y="378" text-anchor="middle" fill="#5eead4" font-size="10.5" class="m">filter_log / rank_context</text>
+
+  <!-- S5: 4-Tier Pool -->
+  <rect x="438" y="452" width="218" height="64" rx="8" fill="#231915" stroke="#f97316" stroke-width="1.5"/>
+  <text x="547" y="476" text-anchor="middle" fill="#ffedd5" font-size="12" font-weight="700" class="f">4. System-1 Atomic Nouls</text>
+  <text x="547" y="493" text-anchor="middle" fill="#fdba74" font-size="10" class="m">0ms SQLite -&gt; Clef $0 -&gt; Jev</text>
+  <text x="547" y="508" text-anchor="middle" fill="#4ade80" font-size="10" class="m">100% Root-Cause Recall</text>
+
+  <!-- S6: Return Slim Context -->
+  <rect x="692" y="334" width="214" height="60" rx="8" fill="#082f24" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="799" y="360" text-anchor="middle" fill="#dcfce7" font-size="12" font-weight="700" class="f">5. Slim Context (-62%..-91%)</text>
+  <text x="799" y="378" text-anchor="middle" fill="#86efac" font-size="10.5" class="m">Zero Noise Fed to LLM</text>
+
+  <!-- S7: Stop Hook Audit -->
+  <rect x="942" y="334" width="210" height="60" rx="8" fill="#1f1b13" stroke="#fbbf24" stroke-width="1.4"/>
+  <text x="1047" y="360" text-anchor="middle" fill="#fef3c7" font-size="12" font-weight="700" class="f">7. End-of-Turn Stop Audit</text>
+  <text x="1047" y="378" text-anchor="middle" fill="#fbbf24" font-size="10.5" class="m">Shadow Log / Max 1 Retry</text>
+
+  <!-- S8: Verified Outcome & ROI -->
+  <rect x="942" y="99" width="210" height="56" rx="28" fill="#064e3b" stroke="#10b981" stroke-width="1.6"/>
+  <text x="1047" y="124" text-anchor="middle" fill="#ecfdf5" font-size="12" font-weight="700" class="f">8. Verified Result &amp; ROI</text>
+  <text x="1047" y="142" text-anchor="middle" fill="#6ee7b7" font-size="10.5" class="m">tokgon stats / audit / bench</text>
+
+  <!-- Connectors -->
+  <path d="M 309 155 L 309 212" fill="none" stroke="#38bdf8" stroke-width="2" class="trace" marker-end="url(#mCyan)"/>
+  <!-- Short input direct path -->
+  <path d="M 402 244 L 690 244" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#mCyan)"/>
+  <text x="546" y="236" text-anchor="middle" fill="#94a3b8" font-size="10.5" class="m">Short / Known File (0ms Direct)</text>
+
+  <!-- Noisy input -> Tokgon MCP -->
+  <path d="M 309 274 L 309 364 L 436 364" fill="none" stroke="#14b8a6" stroke-width="2.2" class="trace" marker-end="url(#mCyan)"/>
+  <text x="368" y="355" text-anchor="middle" fill="#5eead4" font-size="10.5" class="m">&gt;300L / Unfamiliar</text>
+
+  <!-- MCP <-> Pool -->
+  <path d="M 547 394 L 547 450" fill="none" stroke="#f97316" stroke-width="2.2" class="trace" marker-end="url(#mOrange)"/>
+  <path d="M 656 484 L 799 484 L 799 396" fill="none" stroke="#22c55e" stroke-width="2.2" class="trace" marker-end="url(#mGreen)"/>
+
+  <!-- Slim Context -> Agent -->
+  <path d="M 799 334 L 799 276" fill="none" stroke="#22c55e" stroke-width="2.2" class="trace" marker-end="url(#mGreen)"/>
+
+  <!-- Agent -> Stop Audit -> Final ROI -->
+  <path d="M 906 244 L 1047 244 L 1047 332" fill="none" stroke="#fbbf24" stroke-width="2" class="trace" marker-end="url(#mAmber)"/>
+  <path d="M 1047 334 L 1047 157" fill="none" stroke="#22c55e" stroke-width="2" marker-end="url(#mGreen)"/>
+</svg>

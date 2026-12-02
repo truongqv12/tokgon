@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="100%" height="100%" role="img" aria-label="Sơ đồ hoạt động của Tokgon — Ứng dụng Cloudflare Clef và TypeSafe Jev cho AI Agent">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#060b16"/>
+      <stop offset="55%" stop-color="#0b1325"/>
+      <stop offset="100%" stop-color="#070e1c"/>
+    </linearGradient>
+    <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="funnelGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.30"/>
+      <stop offset="48%" stop-color="#f59e0b" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.36"/>
+    </linearGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb923c"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#1e293b" opacity="0.7"/>
+    </pattern>
+  </defs>
+
+  <style>
+    .f { font-family: 'Segoe UI', Arial, sans-serif; }
+    .m { font-family: Consolas, 'Courier New', monospace; }
+    .dash-fast { stroke-dasharray: 8 6; animation: flow 0.9s linear infinite; }
+    .dash-med  { stroke-dasharray: 7 7; animation: flow 1.3s linear infinite; }
+    .pulse     { animation: breathe 2.4s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -28; } }
+    @keyframes breathe { 0%, 100% { opacity: 0.82; } 50% { opacity: 1; } }
+  </style>
+
+  <rect width="1200" height="640" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="640" rx="18" fill="url(#dots)"/>
+  <rect x="1" y="1" width="1198" height="638" rx="17" fill="none" stroke="#1e3a5f" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="28" y="20" width="1144" height="54" rx="12" fill="#0f172a" stroke="#26354d"/>
+  <rect x="44" y="32" width="34" height="30" rx="8" fill="url(#brandGrad)"/>
+  <text x="61" y="52" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800" class="f">TG</text>
+  <text x="90" y="44" fill="#f8fafc" font-size="16" font-weight="700" class="f">Tokgon — Đưa Mô Hình Quyết Định (Cloudflare Clef &amp; TypeSafe Jev) Vào Luồng AI Agent</text>
+  <text x="90" y="62" fill="#94a3b8" font-size="11.5" class="f">1 File Tĩnh Duy Nhất · 0 MB RAM Nền · Không Chặn Lệnh Terminal · Giữ Ổn Định 92,4% Prompt Cache</text>
+  <g class="pulse">
+    <rect x="984" y="34" width="172" height="26" rx="13" fill="#064e3b" stroke="#10b981"/>
+    <circle cx="1002" cy="47" r="4.5" fill="#34d399"/>
+    <text x="1015" y="51" fill="#a7f3d0" font-size="11" font-weight="700" class="m">CLEF FREE + JEV</text>
+  </g>
+
+  <!-- Direct Bypass Lane -->
+  <rect x="246" y="90" width="628" height="38" rx="19" fill="#0c1e35" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="560" y="114" text-anchor="middle" fill="#bae6fd" font-size="12" font-weight="700" class="f">Tác vụ thường (0ms): Lệnh ngắn &amp; file đã biết chạy thẳng — Không thêm độ trễ, không làm mất Cache</text>
+  <path d="M 216 146 L 216 109 L 244 109" fill="none" stroke="#38bdf8" stroke-width="2" class="dash-fast" marker-end="url(#arrCyan)"/>
+  <path d="M 874 109 L 904 109 L 904 146" fill="none" stroke="#38bdf8" stroke-width="2" class="dash-fast"/>
+
+  <!-- STAGE 1: AI AGENTS -->
+  <rect x="28" y="146" width="268" height="378" rx="16" fill="#0f172a" stroke="#334155" stroke-width="1.4"/>
+  <text x="48" y="175" fill="#38bdf8" font-size="12" font-weight="700" class="f">1. CÔNG CỤ AI HÀNG NGÀY</text>
+  <text x="48" y="193" fill="#94a3b8" font-size="11" class="f">Tích hợp qua MCP + quy tắc ngắn ~80 token</text>
+
+  <rect x="48" y="210" width="228" height="46" rx="9" fill="#162033" stroke="#f59e0b"/>
+  <circle cx="68" cy="233" r="5.5" fill="#f59e0b"/>
+  <text x="82" y="230" fill="#fef3c7" font-size="13" font-weight="700" class="f">Claude Code · Antigravity</text>
+  <text x="82" y="246" fill="#94a3b8" font-size="10.8" class="f">Lập trình, gỡ lỗi, kiểm tra mã nguồn</text>
+
+  <rect x="48" y="268" width="228" height="46" rx="9" fill="#162033" stroke="#38bdf8"/>
+  <circle cx="68" cy="291" r="5.5" fill="#38bdf8"/>
+  <text x="82" y="288" fill="#e0f2fe" font-size="13" font-weight="700" class="f">Codex CLI · Cursor · OpenCode</text>
+  <text x="82" y="304" fill="#94a3b8" font-size="10.8" class="f">Máy cá nhân &amp; máy chủ Linux / CentOS</text>
+
+  <rect x="48" y="326" width="228" height="46" rx="9" fill="#162033" stroke="#a855f7"/>
+  <circle cx="68" cy="349" r="5.5" fill="#a855f7"/>
+  <text x="82" y="346" fill="#f3e8ff" font-size="13" font-weight="700" class="f">Tài Liệu · Dữ Liệu · Nghiệp Vụ</text>
+  <text x="82" y="362" fill="#94a3b8" font-size="10.8" class="f">Đọc báo cáo dài, lọc bảng dữ liệu, phân loại</text>
+
+  <rect x="48" y="390" width="228" height="114" rx="10" fill="#231219" stroke="#ef4444" stroke-dasharray="4 3"/>
+  <text x="62" y="413" fill="#fca5a5" font-size="12" font-weight="700" class="f">Khi cần sàng lọc hoặc chấm điểm:</text>
+  <text x="62" y="434" fill="#e2e8f0" font-size="11" class="f">• Log build / test dài trên 300 dòng</text>
+  <text x="62" y="453" fill="#e2e8f0" font-size="11" class="f">• Tìm file liên quan trong thư mục lớn</text>
+  <text x="62" y="472" fill="#e2e8f0" font-size="11" class="f">• Đánh giá xác suất đúng / sai nhanh</text>
+  <text x="62" y="493" fill="#f87171" font-size="11" font-weight="700" class="m">-&gt; Gọi công cụ MCP của Tokgon</text>
+
+  <!-- STAGE 2: TOKGON DECISION & FILTER LAYER -->
+  <rect x="352" y="146" width="436" height="378" rx="16" fill="#0c192e" stroke="#14b8a6" stroke-width="1.8"/>
+  <text x="374" y="175" fill="#5eead4" font-size="12" font-weight="700" class="f">2. TẦNG XỬ LÝ &amp; ĐẶT CÂU HỎI CHUẨN CHO CLEF / JEV</text>
+  <text x="374" y="193" fill="#94a3b8" font-size="11" class="m">tokgon_decide · tokgon_filter_log · tokgon_rank_context</text>
+
+  <polygon points="376,214 764,214 714,344 426,344" fill="url(#funnelGrad)" stroke="#2dd4bf" stroke-width="1.4"/>
+
+  <rect x="394" y="226" width="352" height="28" rx="6" fill="#451a1a" stroke="#ef4444"/>
+  <text x="570" y="245" text-anchor="middle" fill="#fecaca" font-size="12" font-weight="700" class="m">Đầu vào thô: 11.600 Token (nhiều dòng lặp &amp; nhiễu)</text>
+
+  <text x="570" y="278" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600" class="f">Bước 1: Che khóa bí mật (.env, Bearer, sk-*) &amp; gom dòng lặp (&lt; 2ms)</text>
+  <text x="570" y="299" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="600" class="f">Bước 2: Đóng gói JSON có cấu trúc &amp; tách câu hỏi Noul đơn lẻ</text>
+  <text x="570" y="320" text-anchor="middle" fill="#67e8f9" font-size="11.5" font-weight="600" class="f">Bước 3: Clef / Jev chấm xác suất (0..1) trong ~40-200ms (0 output tok)</text>
+
+  <rect x="438" y="358" width="264" height="36" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="1.8"/>
+  <text x="570" y="381" text-anchor="middle" fill="#6ee7b7" font-size="12.5" font-weight="800" class="m">Kết quả gọn: 2.800 Token (-75,5%)</text>
+
+  <rect x="374" y="410" width="190" height="94" rx="10" fill="#0f172a" stroke="#22c55e"/>
+  <text x="390" y="433" fill="#4ade80" font-size="12" font-weight="700" class="f">Giữ Đủ 100% Lỗi Gốc</text>
+  <text x="390" y="454" fill="#cbd5e1" font-size="11" class="f">Không bỏ sót dòng Panic,</text>
+  <text x="390" y="472" fill="#cbd5e1" font-size="11" class="f">FAIL hay stack trace nào</text>
+  <text x="390" y="490" fill="#86efac" font-size="10.5" class="m">Đã kiểm chứng thực tế</text>
+
+  <rect x="578" y="410" width="190" height="94" rx="10" fill="#0f172a" stroke="#38bdf8"/>
+  <text x="594" y="433" fill="#38bdf8" font-size="12" font-weight="700" class="f">Chọn Đúng 5-8 File Cần Đọc</text>
+  <text x="594" y="454" fill="#cbd5e1" font-size="11" class="f">Tránh việc Agent mở tràn lan</text>
+  <text x="594" y="472" fill="#cbd5e1" font-size="11" class="f">hàng chục file không liên quan</text>
+  <text x="594" y="490" fill="#7dd3fc" font-size="10.5" class="m">Đỡ tốn ~82M tok / 30 ngày</text>
+
+  <!-- STAGE 3: 4-TIER ROTATION -->
+  <rect x="842" y="146" width="330" height="378" rx="16" fill="#0f172a" stroke="#334155" stroke-width="1.4"/>
+  <text x="862" y="175" fill="#4ade80" font-size="12" font-weight="700" class="f">3. CỤM XOAY TUA CLEF &amp; JEV 4 LỚP</text>
+  <text x="862" y="193" fill="#94a3b8" font-size="11" class="f">Dùng hết gói miễn phí trước khi gọi sang khóa dự phòng</text>
+
+  <rect x="862" y="208" width="290" height="62" rx="10" fill="#07281f" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="878" y="230" fill="#4ade80" font-size="12.5" font-weight="700" class="f">Lớp 0 · Bộ Đệm SQLite SHA-256</text>
+  <text x="878" y="250" fill="#bbf7d0" font-size="11" class="m">0 ms · 0 Neurons · Chi phí $0</text>
+
+  <rect x="862" y="284" width="290" height="86" rx="10" fill="#231814" stroke="#f97316" stroke-width="1.6"/>
+  <text x="878" y="306" fill="#fb923c" font-size="12.5" font-weight="700" class="f">Lớp 1 · Cloudflare Clef Miễn Phí</text>
+  <text x="878" y="325" fill="#fed7aa" font-size="11" class="m">cf-free-1 .. cf-free-N ($0/tháng)</text>
+  <text x="878" y="344" fill="#cbd5e1" font-size="10.6" class="f">Xoay tua N × 9.000 Neurons/ngày; chạm trần</text>
+  <text x="878" y="359" fill="#cbd5e1" font-size="10.6" class="f">429 tự chuyển ngay sang tài khoản kế tiếp</text>
+
+  <rect x="862" y="384" width="290" height="62" rx="10" fill="#211d12" stroke="#eab308" stroke-width="1.4"/>
+  <text x="878" y="406" fill="#fde047" font-size="12.5" font-weight="700" class="f">Lớp 2 · TypeSafe Jev Dự Phòng</text>
+  <text x="878" y="426" fill="#fef08a" font-size="10.8" class="m">~207 ms · Tự tiếp nhận khi Lớp 1 hết hạn mức</text>
+
+  <rect x="862" y="460" width="290" height="50" rx="10" fill="#131c2e" stroke="#64748b"/>
+  <text x="878" y="482" fill="#e2e8f0" font-size="12" font-weight="700" class="f">Lớp 3 · Xử Lý Cục Bộ Go (&lt; 2 ms)</text>
+  <text x="878" y="499" fill="#94a3b8" font-size="10.6" class="f">Đảm bảo phiên làm việc không gián đoạn khi mất mạng</text>
+
+  <path d="M 1007 270 L 1007 282" stroke="#f97316" stroke-width="1.8" marker-end="url(#arrOrange)"/>
+  <path d="M 1007 370 L 1007 382" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arrAmber)"/>
+
+  <!-- BOTTOM BAR -->
+  <rect x="28" y="544" width="1144" height="74" rx="14" fill="#0d1729" stroke="#26354d"/>
+  <text x="50" y="571" fill="#fbbf24" font-size="12.5" font-weight="700" class="f">4. THEO DÕI SỐ LIỆU THỰC TẾ &amp; ĐỐI SÁNH HIỆU QUẢ (KHÔNG TỐN QUOTA CỦA AGENT)</text>
+  <text x="50" y="594" fill="#cbd5e1" font-size="11.5" class="m">tokgon stats (Thống kê phiên &amp; Cache)  ·  tokgon audit (Điểm hiệu suất &amp; điểm nghẽn)  ·  tokgon bench (Đo trước/sau)  ·  tokgon dashboard</text>
+
+  <!-- Animated Streams -->
+  <path d="M 296 446 L 326 446 L 326 240 L 392 240" fill="none" stroke="#f87171" stroke-width="2.6" class="dash-fast" marker-end="url(#arrRed)"/>
+  <path d="M 438 376 L 312 376 L 312 291 L 278 291" fill="none" stroke="#34d399" stroke-width="2.6" class="dash-fast" marker-end="url(#arrGreen)"/>
+  <path d="M 738 315 L 860 315" fill="none" stroke="#fb923c" stroke-width="2.4" class="dash-med" marker-end="url(#arrOrange)"/>
+  <path d="M 860 240 L 766 240" fill="none" stroke="#34d399" stroke-width="2.2" class="dash-med" marker-end="url(#arrGreen)"/>
+
+  <circle r="4.5" fill="#38bdf8" filter="url(#glow)">
+    <animateMotion dur="2.4s" repeatCount="indefinite" path="M 216 146 L 216 109 L 904 109 L 904 146"/>
+  </circle>
+  <circle r="5.5" fill="#f87171" filter="url(#glow)">
+    <animateMotion dur="1.7s" repeatCount="indefinite" path="M 296 446 L 326 446 L 326 240 L 392 240"/>
+  </circle>
+  <circle r="5" fill="#fb923c" filter="url(#glow)">
+    <animateMotion dur="1.7s" begin="0.55s" repeatCount="indefinite" path="M 296 446 L 326 446 L 326 240 L 392 240"/>
+  </circle>
+  <circle r="5" fill="#34d399" filter="url(#glow)">
+    <animateMotion dur="1.8s" begin="0.3s" repeatCount="indefinite" path="M 438 376 L 312 376 L 312 291 L 278 291"/>
+  </circle>
+  <circle r="4.5" fill="#fb923c" filter="url(#glow)">
+    <animateMotion dur="1.5s" repeatCount="indefinite" path="M 738 315 L 860 315"/>
+  </circle>
+  <circle r="4.5" fill="#4ade80" filter="url(#glow)">
+    <animateMotion dur="1.5s" begin="0.7s" repeatCount="indefinite" path="M 860 240 L 766 240"/>
+  </circle>
+</svg>

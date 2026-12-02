@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tokgon — System-1 Router (Clef &amp; Jev) &amp; Multi-Agent Telemetry</title>
+<style>
+  :root {
+    --bg: #060b16;
+    --panel: #0d1628;
+    --panel-2: #14223c;
+    --panel-3: #09101f;
+    --border: #223453;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --teal: #14b8a6;
+    --cyan: #38bdf8;
+    --blue: #3b82f6;
+    --purple: #a855f7;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --green: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    background: radial-gradient(circle at 15% 0%, #0d2342 0%, var(--bg) 50%);
+    color: var(--text);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap { max-width: 1420px; margin: 0 auto; padding: 18px 24px 64px; }
+  header {
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+    padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 11px;
+    background: linear-gradient(135deg, #0d9488, #2563eb);
+    display: flex; align-items: center; justify-content: center; font-weight: 850; font-size: 16px;
+    box-shadow: 0 6px 20px rgba(13, 148, 136, 0.35);
+  }
+  .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .brand p { font-size: 12.5px; color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, input, textarea, button {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 7px 11px; font-size: 13px; outline: none; font-family: inherit;
+  }
+  button { cursor: pointer; font-weight: 650; transition: 0.15s; }
+  button:hover { background: var(--panel-2); border-color: #3b5580; }
+  .btn-sm { padding: 4px 9px; font-size: 11.5px; border-radius: 7px; }
+  .btn-primary { background: #0d9488; border-color: #0d9488; color: #fff; }
+  .btn-primary:hover { background: #0f766e; }
+  .btn-flex {
+    background: linear-gradient(135deg, #0d9488, #2563eb);
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    color: #fff; font-weight: 750; padding: 8px 14px;
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.3);
+  }
+  .btn-flex:hover { transform: translateY(-1px); filter: brightness(1.07); }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tab {
+    padding: 9px 16px; border-radius: 9px; background: var(--panel); border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer; font-size: 13.5px; font-weight: 650;
+  }
+  .tab.active { background: #162a52; border-color: var(--cyan); color: #fff; }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 16px; }
+  .grid-router { display: grid; grid-template-columns: 1.48fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-hero { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 1080px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-router, .grid-hero { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: linear-gradient(180deg, rgba(20, 33, 60, 0.76) 0%, var(--panel) 100%);
+    border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
+  }
+  .kpi-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+  .kpi-val { font-size: 28px; font-weight: 820; margin: 4px 0 3px; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 12px; color: var(--muted); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .pill-ready { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.38); }
+  .pill-cooldown { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.38); }
+  .pill-err { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.38); }
+  .pill-cache { background: rgba(20,184,166,0.18); color: #2dd4bf; border: 1px solid rgba(20,184,166,0.38); }
+  .pill-clef { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+  .pill-jev { background: rgba(168,85,247,0.2); color: #c084fc; border: 1px solid rgba(168,85,247,0.4); }
+  .pill-local { background: rgba(148,163,184,0.16); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); }
+  .pill-claude { background: rgba(245,158,11,0.18); color: #fbbf24; }
+  .pill-agy { background: rgba(56,189,248,0.18); color: #38bdf8; }
+  .pill-codex { background: rgba(20,184,166,0.18); color: #2dd4bf; }
+
+  .section-title {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+    font-size: 14.5px; font-weight: 750; gap: 8px; flex-wrap: wrap;
+  }
+
+  /* 9Router-style Stacked Split Bar */
+  .split-bar {
+    display: flex; width: 100%; height: 12px; border-radius: 999px; overflow: hidden;
+    background: #16223b; margin: 8px 0 7px; border: 1px solid rgba(255,255,255,0.06);
+  }
+  .seg-cache { background: #14b8a6; }
+  .seg-clef { background: #f59e0b; }
+  .seg-jev { background: #a855f7; }
+  .seg-local { background: #64748b; }
+  .split-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: #cbd5e1; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+
+  /* 9Router-style Provider & Quota Cards Grid */
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip {
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 650;
+    background: var(--panel-3); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  }
+  .chip.active { background: #172554; border-color: var(--cyan); color: #fff; }
+
+  .pool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; margin-top: 10px; }
+  @media (max-width: 760px) { .pool-grid { grid-template-columns: 1fr; } }
+  .ep-card {
+    background: var(--panel-3); border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .ep-card.ep-highlight { border-color: rgba(168, 85, 247, 0.45); background: linear-gradient(180deg, rgba(36, 20, 62, 0.38), var(--panel-3)); }
+  .ep-card.ep-clef { border-color: rgba(245, 158, 11, 0.42); background: linear-gradient(180deg, rgba(54, 35, 12, 0.34), var(--panel-3)); }
+  .ep-card.ep-dashed { border-style: dashed; border-color: #334e78; justify-content: center; }
+  .ep-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .ep-name { font-weight: 780; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .ep-meta { font-size: 11.5px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .ep-stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    padding-top: 6px; border-top: 1px solid rgba(35, 53, 84, 0.65);
+  }
+  .ep-stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .ep-stat-val { font-size: 13px; font-weight: 750; color: #e2e8f0; }
+
+  .bar-track { width: 100%; height: 8px; background: #16223b; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(35,53,84,0.65); }
+  th { color: var(--muted); font-weight: 650; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+  td.num, th.num { text-align: right; }
+  tr:hover td { background: rgba(30,45,74,0.42); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+
+  .console-wrap {
+    background: #060a14; border: 1px solid #1e3150; border-radius: 11px;
+    max-height: 330px; overflow-y: auto;
+  }
+
+  .chart-bars {
+    display: flex; align-items: flex-end; gap: 6px; height: 148px; padding-top: 12px; overflow-x: auto;
+  }
+  .chart-col { flex: 1; min-width: 16px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .chart-stack { width: 100%; max-width: 26px; display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden; background: #16223b; height: 116px; }
+  .chart-seg-claude { background: #f59e0b; }
+  .chart-seg-agy { background: #38bdf8; }
+  .chart-date { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+  .prompt-preview { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd5e1; }
+  .hidden { display: none !important; }
+  .canvas-preview-wrap {
+    background: #050913; border: 1px solid #1e3252; border-radius: 12px;
+    padding: 10px; overflow: hidden;
+  }
+  #flexCanvas { width: 100%; height: auto; display: block; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">TG</div>
+      <div>
+        <h1 id="hdrTitle">Tokgon — Clef &amp; Jev Router + Agent Telemetry</h1>
+        <p id="subStatus">Loading router &amp; session telemetry...</p>
+      </div>
+    </div>
+    <div class="controls">
+      <select id="langSel" title="Display language">
+        <option value="en">EN · English</option>
+        <option value="vi">VI · Tiếng Việt</option>
+      </select>
+      <select id="periodSel">
+        <option value="7">7d</option>
+        <option value="30" selected>30d</option>
+        <option value="90">90d</option>
+        <option value="0">All</option>
+      </select>
+      <select id="agentSel">
+        <option value="all">All Agents</option>
+        <option value="claude">Claude Code</option>
+        <option value="antigravity">Antigravity</option>
+        <option value="codex">Codex CLI</option>
+      </select>
+      <input id="repoInp" type="text" placeholder="Filter repo..." style="width:140px;" />
+      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#cbd5e1;cursor:pointer;padding:0 5px;">
+        <input type="checkbox" id="anonChk" checked />
+        <span id="lblAnon">Mask Repo Names</span>
+      </label>
+      <select id="modeSel" title="Stop Gate mode">
+        <option value="shadow">Gate: Shadow</option>
+        <option value="active">Gate: Active (1x)</option>
+        <option value="off">Gate: Off</option>
+      </select>
+      <button id="syncBtn">Sync</button>
+      <button class="btn-flex" id="openFlexBtn">Export PNG Card</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="router" id="t1">1. Clef &amp; Jev Router &amp; Quotas</div>
+    <div class="tab" data-tab="live" id="t2">2. Multi-Agent Sessions</div>
+    <div class="tab" data-tab="audit" id="t3">3. Workflow Audit &amp; Benchmarks</div>
+    <div class="tab" data-tab="flex" id="t4">4. Export Summary Card (1600×900)</div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 1: 9ROUTER-STYLE CLEF & JEV DECISION ROUTER, QUOTAS & LIVE LOGS   -->
+  <!-- ===================================================================== -->
+  <div id="tab-router">
+    <div class="grid-4">
+      <div class="card">
+        <div class="kpi-label" id="rk1">Total Routed Decisions</div>
+        <div class="kpi-val" id="rvTotal" style="color:#f8fafc;">0</div>
+        <div class="kpi-sub" id="rvTotalSub">0 output tokens · structured noul / choice / score</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label" id="rk2">4-Tier Traffic Split (Clef / Jev / Cache)</div>
+        <div class="split-bar">
+          <div id="segCache" class="seg-cache" style="width:25%;" title="SQLite Cache (0ms)"></div>
+          <div id="segClef" class="seg-clef" style="width:25%;" title="Cloudflare Clef ($0 Free)"></div>
+          <div id="segJev" class="seg-jev" style="width:25%;" title="TypeSafe Jev (jev-latest)"></div>
+          <div id="segLocal" class="seg-local" style="width:25%;" title="Local Go Rules (<2ms)"></div>
+        </div>
+        <div class="split-legend" id="rvSplitLegend"></div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label" id="rk3">Free Neuron Quota &amp; Reset Timer</div>
+        <div class="kpi-val" id="rvQuota" style="color:#4ade80;font-size:24px;">0 / 9,000</div>
+        <div class="bar-track" style="margin:5px 0;"><div id="rvQuotaBar" class="bar-fill" style="background:#22c55e;width:0%;"></div></div>
+        <div class="kpi-sub" id="rvResetCountdown">00:00 UTC reset in --:--:--</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label" id="rk4">Avg Live Decision Latency</div>
+        <div class="kpi-val" id="rvLatency" style="color:#38bdf8;">-</div>
+        <div class="kpi-sub" id="rvLatencySub">Cache hit: 0ms · Input routed: 0 tok</div>
+      </div>
+    </div>
+
+    <div class="grid-router">
+      <!-- Left: 9Router-style Provider & Account Quota Matrix -->
+      <div class="card">
+        <div class="section-title">
+          <div>
+            <span id="stPoolMatrix">Providers &amp; Account Quotas (4-Tier Cascade)</span>
+          </div>
+          <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+            <select id="strategySel" style="padding:5px 9px;font-size:12px;" title="Pool Rotation Strategy">
+              <option value="free-first">Strategy: Free-First ($0 Priority)</option>
+              <option value="fastest">Strategy: Fastest RTT</option>
+              <option value="round-robin">Strategy: Round-Robin</option>
+            </select>
+            <select id="provLockSel" style="padding:5px 9px;font-size:12px;" title="Provider Filter">
+              <option value="auto">Pool: Auto (Clef + Jev)</option>
+              <option value="cloudflare">Cloudflare Clef Only</option>
+              <option value="jev">TypeSafe Jev Only</option>
+              <option value="local">Local Rules Only</option>
+            </select>
+            <button class="btn-primary btn-sm" id="toggleAddKeyBtn">+ Add Key</button>
+          </div>
+        </div>
+
+        <div class="chip-row" style="margin-bottom:6px;">
+          <span class="chip active" data-epfilter="all" id="cfAll">All Tiers</span>
+          <span class="chip" data-epfilter="cloudflare">Cloudflare Clef (Free 9K/day)</span>
+          <span class="chip" data-epfilter="jev">TypeSafe Jev (System One)</span>
+          <span class="chip" data-epfilter="builtin">Cache &amp; Local Safety Net</span>
+        </div>
+
+        <!-- Inline Add Provider Key Drawer -->
+        <div id="addKeyBox" class="hidden" style="background:#081020;border:1px solid #2b446e;border-radius:11px;padding:12px;margin:10px 0;">
+          <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;color:#38bdf8;" id="lblAddKeyHdr">Add Cloudflare Clef or TypeSafe Jev Account to Pool</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px;">
+            <select id="akKind">
+              <option value="cloudflare">Cloudflare Workers AI (Clef Free Tier)</option>
+              <option value="jev">TypeSafe AI (jev-latest)</option>
+            </select>
+            <input id="akName" type="text" placeholder="Label (e.g. cf-free-1, jev-backup)" />
+            <input id="akAccount" type="text" placeholder="Cloudflare Account ID (for Clef)" />
+            <input id="akSecret" type="password" placeholder="API Token / API Key" />
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span id="akMsg" style="font-size:12px;color:var(--muted);">Stored in OS Credential Manager (never in plaintext repo files).</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-sm" id="cancelAddKeyBtn">Cancel</button>
+              <button class="btn-primary btn-sm" id="saveAddKeyBtn">Verify &amp; Save</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pool-grid" id="poolGrid"></div>
+      </div>
+
+      <!-- Right: Task Call Breakdown + Quick System-1 Playground -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <div class="section-title">
+            <span id="stTaskSplit">Routed Calls by Workflow Task</span>
+            <span class="pill pill-cache" id="savedBadge">0 tok filtered</span>
+          </div>
+          <div id="taskBars" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">
+            <span id="stPlayground">Quick Clef / Jev Decision Test</span>
+            <label style="font-size:11.5px;color:var(--muted);display:inline-flex;align-items:center;gap:4px;font-weight:500;">
+              <input type="checkbox" id="pgBypassCache" />
+              <span id="lblBypass">Bypass 0ms Cache</span>
+            </label>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <textarea id="pgState" rows="2" style="resize:vertical;font-size:12px;" placeholder="JSON or log state...">{"edited_files":["internal/router/pool.go"],"verify_cmd":"go test ./...","exit_code":0,"failed_tests":0}</textarea>
+            <div style="display:flex;gap:8px;">
+              <input id="pgQuestion" type="text" style="flex:1;font-size:12px;" value="Did `verify_cmd` pass with `exit_code` 0 after editing `edited_files`?" />
+              <button class="btn-primary btn-sm" id="pgRunBtn" style="padding:0 14px;">Test Router</button>
+            </div>
+            <div id="pgResult" class="mono" style="font-size:12px;color:#cbd5e1;background:#070d1a;border:1px solid #1d2f4d;border-radius:8px;padding:8px 10px;">
+              Ready — click "Test Router" to send an atomic Noul query through your active Clef / Jev pool.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Router Request Console Table -->
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <span id="stDecisionLogs">Live Decision Router Request Log (Clef / Jev / Cache / Local)</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="logCallerFilter" style="padding:4px 9px;font-size:12px;">
+            <option value="all">All Tasks</option>
+            <option value="filter_log">filter_log</option>
+            <option value="rank_context">rank_context</option>
+            <option value="stop_gate">stop_gate</option>
+            <option value="audit">audit</option>
+            <option value="mcp_decide">mcp_decide</option>
+            <option value="playground">playground / ping</option>
+          </select>
+          <button class="btn-sm" id="refreshRouterBtn">Refresh</button>
+        </div>
+      </div>
+      <div class="console-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time (UTC)</th>
+              <th>Status</th>
+              <th>Caller / Task</th>
+              <th>Routed Endpoint</th>
+              <th>Model</th>
+              <th>Batch Schema</th>
+              <th>Decision Output</th>
+              <th class="num">In Tok</th>
+              <th class="num">Latency</th>
+            </tr>
+          </thead>
+          <tbody id="decisionLogBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 2: MULTI-AGENT SESSIONS (.JSONL TELEMETRY)                        -->
+  <!-- ===================================================================== -->
+  <div id="tab-live" class="hidden">
+    <div class="grid-4">
+      <div class="card">
+        <div class="kpi-label" id="kl1">Total Sessions &amp; Prompts</div>
+        <div class="kpi-val" id="kSessions">-</div>
+        <div class="kpi-sub" id="kSessionsSub">-</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" id="kl2">Total Tokens Across Sessions</div>
+        <div class="kpi-val" id="kTotalAllTok" style="color:#38bdf8;">-</div>
+        <div class="kpi-sub" id="kCacheSub">-</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" id="kl3">Prompt Cache Hit Rate</div>
+        <div class="kpi-val" id="kCachePct" style="color:#4ade80;">-</div>
+        <div class="kpi-sub" id="kCostEq">-</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" id="kl4">Recoverable Noisy Tokens</div>
+        <div class="kpi-val" id="kWaste" style="color:#fbbf24;">-</div>
+        <div class="kpi-sub" id="kWasteSub">-</div>
+      </div>
+    </div>
+
+    <div class="grid-hero">
+      <div class="card">
+        <div class="section-title">
+          <span id="stDaily">28-Day Multi-Agent Activity Skyline (Amber = Claude · Cyan = Antigravity)</span>
+          <span id="rankBadge" class="pill pill-ready">CLEF + JEV</span>
+        </div>
+        <div class="chart-bars" id="dailyChart"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span id="stSplit">Agent Breakdown</span>
+          <span style="font-size:12px;color:var(--muted);">local .jsonl</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:18px;margin-bottom:10px;">
+          <svg id="donutSvg" width="104" height="104" viewBox="0 0 42 42" style="flex-shrink:0;">
+            <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#16223b" stroke-width="5"></circle>
+            <circle id="donutClaude" cx="21" cy="21" r="15.915" fill="transparent" stroke="#f59e0b" stroke-width="5" stroke-dasharray="50 50" stroke-dashoffset="25"></circle>
+            <circle id="donutAgy" cx="21" cy="21" r="15.915" fill="transparent" stroke="#38bdf8" stroke-width="5" stroke-dasharray="50 50" stroke-dashoffset="75"></circle>
+          </svg>
+          <div style="flex:1;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Agent</th>
+                  <th class="num">Sess</th>
+                  <th class="num">Cache %</th>
+                  <th class="num">Output</th>
+                </tr>
+              </thead>
+              <tbody id="agentBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="section-title">
+        <span id="stRepos">Token Footprint by Workspace / Repository</span>
+        <span style="font-size:12px;color:var(--muted);" id="stRepoHint">Click a name to filter</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Workspace</th>
+            <th class="num">Sessions (C / A)</th>
+            <th class="num">Uncached In</th>
+            <th class="num">Cache Read</th>
+            <th class="num">Output</th>
+            <th class="num">Cache %</th>
+            <th class="num">Dup Reads</th>
+            <th class="num">Rework</th>
+            <th class="num">Large Logs</th>
+          </tr>
+        </thead>
+        <tbody id="repoBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span id="stTopSess">Top Heavyweight Sessions</span>
+        <select id="sortSel" style="padding:4px 10px;font-size:12px;">
+          <option value="tokens">Sort: Highest Uncached + Output</option>
+          <option value="waste">Sort: Highest Context Waste</option>
+          <option value="recent">Sort: Most Recent</option>
+        </select>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Started</th>
+            <th>Agent &amp; Model</th>
+            <th>Workspace</th>
+            <th class="num">Turns</th>
+            <th class="num">Uncached In</th>
+            <th class="num">Cache Read</th>
+            <th class="num">Output</th>
+            <th class="num">Dup / Rework</th>
+            <th>Prompt Preview</th>
+          </tr>
+        </thead>
+        <tbody id="sessBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 3: WORKFLOW AUDIT & EMPIRICAL BENCHMARKS                          -->
+  <!-- ===================================================================== -->
+  <div id="tab-audit" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title"><span id="stAuditScore">Workflow Hygiene Score</span><span id="aSessions" style="font-size:12px;color:var(--muted);"></span></div>
+        <div style="display:flex;align-items:baseline;gap:14px;margin:8px 0 14px;">
+          <div id="aScore" style="font-size:44px;font-weight:850;color:#4ade80;">-</div>
+          <div id="aGrade" class="pill pill-ready" style="font-size:13.5px;">Grade -</div>
+        </div>
+        <div id="aDims" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+      <div class="card">
+        <div class="section-title"><span id="stAuditRecs">Clef / Jev Bottleneck Diagnosis &amp; Recommendations</span></div>
+        <div id="aClefNote" style="font-size:13px;color:#38bdf8;font-weight:650;margin-bottom:12px;padding:10px 12px;background:rgba(56,189,248,0.1);border-radius:8px;border:1px solid rgba(56,189,248,0.25);"></div>
+        <ul id="aRecs" style="padding-left:18px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;color:#e2e8f0;"></ul>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="section-title">
+        <span>Before-vs-After Log &amp; Context Benchmark (incl. 220-Token MCP Overhead)</span>
+        <button class="btn-primary btn-sm" id="savingsBtn">Run Live Savings Benchmark</button>
+      </div>
+      <div id="savingsSummary" style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+        Sample oversized outputs (&gt;8KB) from disk, run Go dedup + Clef/Jev chunk scoring, and measure net token reduction and error-line recall.
+      </div>
+      <table id="savingsTable" class="hidden">
+        <thead>
+          <tr>
+            <th>Sample ID</th>
+            <th>Workspace</th>
+            <th>Engine Used</th>
+            <th class="num">Raw Tokens</th>
+            <th class="num">After (+220 Ovhd)</th>
+            <th class="num">Net Saved</th>
+            <th class="num">Error Recall</th>
+            <th class="num">Latency</th>
+          </tr>
+        </thead>
+        <tbody id="savingsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="section-title">
+        <span>Historical Transcript Replay Benchmark ($0 Agent Quota)</span>
+        <button class="btn-primary btn-sm" id="replayBtn">Run Replay Benchmark</button>
+      </div>
+      <div id="replaySummary" style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+        Replay recent coding turns against Local Go Rules and your live Clef / Jev pool without touching Claude or Gemini tokens.
+      </div>
+      <table id="replayTable" class="hidden">
+        <thead>
+          <tr>
+            <th>Session</th>
+            <th>Agent</th>
+            <th>Workspace</th>
+            <th class="num">Code Edits</th>
+            <th class="num">Verify Cmds</th>
+            <th>Local Rules</th>
+            <th>Clef / Jev</th>
+            <th class="num">Latency</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody id="replayBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span>High-Waste Outlier Sessions</span></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Agent</th>
+            <th>Workspace</th>
+            <th class="num">Uncached In</th>
+            <th class="num">Dup Reads</th>
+            <th class="num">Rework</th>
+            <th class="num">Large Logs</th>
+            <th>Diagnosis</th>
+          </tr>
+        </thead>
+        <tbody id="aWorstBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 4: SHAREABLE 1600x900 SUMMARY CARD                                -->
+  <!-- ===================================================================== -->
+  <div id="tab-flex" class="hidden">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+        <div>
+          <h2 style="font-size:18px;font-weight:800;" id="flexTitle">Shareable Clef/Jev Router &amp; Agent Summary Card (1600×900 PNG)</h2>
+          <p style="font-size:13px;color:var(--muted);" id="flexSub">Shows both Clef/Jev router traffic &amp; multi-agent token scale — private repo names stay hidden.</p>
+        </div>
+        <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;">
+          <input id="flexHandle" type="text" placeholder="@handle / Name" value="@truongqv12" style="width:170px;" />
+          <select id="flexTheme">
+            <option value="emerald">Theme: Cyber Emerald</option>
+            <option value="aurora">Theme: Midnight Violet</option>
+            <option value="gold">Theme: Solar Amber</option>
+          </select>
+          <button class="btn-primary" id="downloadFlexBtn">Download 1600×900 PNG</button>
+          <button id="copyFlexBtn">Copy Image</button>
+        </div>
+      </div>
+      <div class="canvas-preview-wrap">
+        <canvas id="flexCanvas" width="1600" height="900"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let LAST_DATA = null;
+let EP_FILTER = 'all';
+let RESET_REMAINING = 0;
+let LANG = (navigator.language || '').toLowerCase().startsWith('vi') ? 'vi' : 'en';
+document.getElementById('langSel').value = LANG;
+
+const UI_TEXT = {
+  vi: {
+    hdrTitle: 'Tokgon — Bộ Định Tuyến Clef & Jev + Thống Kê Đa Agent',
+    t1: '1. Định Tuyến Clef & Jev (Quotas & Lượt Gọi)',
+    t2: '2. Phiên Làm Việc Đa Agent',
+    t3: '3. Kiểm Toán & Đo Đối Chứng',
+    t4: '4. Xuất Ảnh Thống Kê (1600×900 PNG)',
+    openFlex: 'Xuất Ảnh PNG',
+    lblAnon: 'Ẩn tên thư mục riêng',
+    rk1: 'Tổng Lượt Đi Qua Router',
+    rk2: 'Tỷ Lệ Phân Luồng 4 Lớp (Clef / Jev / Cache)',
+    rk3: 'Hạn Mức Neurons Miễn Phí & Giờ Reset',
+    rk4: 'Độ Trễ Quyết Định Trung Bình',
+    stPoolMatrix: 'Cụm Tài Khoản Clef / Jev & Hạn Mức (Cascade 4 Lớp)',
+    stTaskSplit: 'Số Lượt Gọi Theo Từng Tác Vụ',
+    stPlayground: 'Thử Nghiệm Trực Tiếp Clef / Jev',
+    stDecisionLogs: 'Nhật Ký Từng Lượt Đi Qua Router (Clef / Jev / Cache / Local)',
+    kl1: 'Số Phiên & Lượt Yêu Cầu',
+    kl2: 'Tổng Token Qua Các Phiên',
+    kl3: 'Tỷ Lệ Tận Dụng Prompt Cache',
+    kl4: 'Lượng Token Thừa Có Thể Giảm',
+    stDaily: 'Mật Độ Sử Dụng 28 Ngày (Vàng = Claude · Xanh = Antigravity)',
+    stSplit: 'Phân Bổ Theo Công Cụ',
+    stRepos: 'Thống Kê Theo Thư Mục Làm Việc',
+    stTopSess: 'Các Phiên Tiêu Tốn Nhiều Token Nhất',
+    flexTitle: 'Xuất Ảnh Thống Kê Router Clef/Jev & Đa Agent (1600×900 PNG)',
+    flexSub: 'Hiển thị rõ cả lưu lượng đi qua Clef / Jev / Cache lẫn tổng quy mô token — tự động che tên repo riêng tư.'
+  },
+  en: {
+    hdrTitle: 'Tokgon — Clef & Jev Router + Agent Telemetry',
+    t1: '1. Clef & Jev Router & Quotas',
+    t2: '2. Multi-Agent Sessions',
+    t3: '3. Workflow Audit & Benchmarks',
+    t4: '4. Export Summary Card (1600×900)',
+    openFlex: 'Export PNG Card',
+    lblAnon: 'Mask Repo Names',
+    rk1: 'Total Routed Decisions',
+    rk2: '4-Tier Traffic Split (Clef / Jev / Cache)',
+    rk3: 'Free Neuron Quota & Reset Timer',
+    rk4: 'Avg Live Decision Latency',
+    stPoolMatrix: 'Providers & Account Quotas (4-Tier Cascade)',
+    stTaskSplit: 'Routed Calls by Workflow Task',
+    stPlayground: 'Quick Clef / Jev Decision Test',
+    stDecisionLogs: 'Live Decision Router Request Log (Clef / Jev / Cache / Local)',
+    kl1: 'Total Sessions & Prompts',
+    kl2: 'Total Tokens Across Sessions',
+    kl3: 'Prompt Cache Hit Rate',
+    kl4: 'Recoverable Noisy Tokens',
+    stDaily: '28-Day Multi-Agent Activity Skyline (Amber = Claude · Cyan = Antigravity)',
+    stSplit: 'Agent Breakdown',
+    stRepos: 'Token Footprint by Workspace / Repository',
+    stTopSess: 'Top Heavyweight Sessions',
+    flexTitle: 'Shareable Clef/Jev Router & Agent Summary Card (1600×900 PNG)',
+    flexSub: 'Shows both Clef/Jev router traffic & multi-agent token scale — private repo names stay hidden.'
+  }
+};
+
+function applyLang() {
+  const t = UI_TEXT[LANG] || UI_TEXT.en;
+  ['hdrTitle','t1','t2','t3','t4','rk1','rk2','rk3','rk4','stPoolMatrix','stTaskSplit','stPlayground','stDecisionLogs','kl1','kl2','kl3','kl4','stDaily','stSplit','stRepos','stTopSess','flexTitle','flexSub'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && t[id]) el.textContent = t[id];
+  });
+  document.getElementById('openFlexBtn').textContent = t.openFlex;
+  document.getElementById('lblAnon').textContent = t.lblAnon;
+  if (LAST_DATA) renderAll(LAST_DATA);
+}
+
+const fmtNum = n => {
+  n = Number(n || 0);
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return String(n);
+};
+const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const agentLabel = a => a === 'claude' ? 'Claude Code' : (a === 'codex' ? 'Codex CLI' : 'Antigravity');
+const agentPill = a => a === 'claude' ? 'pill-claude' : (a === 'codex' ? 'pill-codex' : 'pill-agy');
+
+function fmtCountdown(sec) {
+  sec = Math.max(0, Number(sec || 0));
+  const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+setInterval(() => {
+  if (RESET_REMAINING > 0) {
+    RESET_REMAINING--;
+    const el = document.getElementById('rvResetCountdown');
+    if (el) {
+      el.textContent = (LANG === 'vi' ? 'Reset hạn mức 00:00 UTC sau ' : '00:00 UTC quota reset in ') + fmtCountdown(RESET_REMAINING);
+    }
+  }
+}, 1000);
+
+function maskRepo(name) {
+  if (!name || name === '-') return '-';
+  if (!document.getElementById('anonChk').checked) return name;
+  if (name.startsWith('(')) return name;
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = ((h << 5) - h + name.charCodeAt(i)) | 0;
+  const tags = ['core-platform', 'ai-engine', 'cloud-gateway', 'web-studio', 'data-pipeline', 'ops-automation', 'mobile-client', 'quant-research'];
+  return tags[Math.abs(h) % tags.length] + '-' + (Math.abs(h) % 90 + 10);
+}
+
+function switchTab(target) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === target));
+  ['router', 'live', 'audit', 'flex'].forEach(id => {
+    document.getElementById('tab-' + id).classList.toggle('hidden', id !== target);
+  });
+  if (target === 'flex' && LAST_DATA) renderFlexCanvas(LAST_DATA);
+}
+
+document.querySelectorAll('.tab').forEach(el => {
+  el.addEventListener('click', () => switchTab(el.dataset.tab));
+});
+document.getElementById('openFlexBtn').addEventListener('click', () => switchTab('flex'));
+document.getElementById('langSel').addEventListener('change', e => {
+  LANG = e.target.value;
+  applyLang();
+});
+document.getElementById('anonChk').addEventListener('change', () => LAST_DATA && renderAll(LAST_DATA));
+
+document.querySelectorAll('[data-epfilter]').forEach(ch => {
+  ch.addEventListener('click', () => {
+    EP_FILTER = ch.dataset.epfilter;
+    document.querySelectorAll('[data-epfilter]').forEach(x => x.classList.toggle('active', x === ch));
+    if (LAST_DATA) renderRouterTab(LAST_DATA);
+  });
+});
+
+document.getElementById('logCallerFilter').addEventListener('change', () => LAST_DATA && renderDecisionLogs(LAST_DATA));
+document.getElementById('refreshRouterBtn').addEventListener('click', loadData);
+
+document.getElementById('toggleAddKeyBtn').addEventListener('click', () => {
+  document.getElementById('addKeyBox').classList.toggle('hidden');
+});
+document.getElementById('cancelAddKeyBtn').addEventListener('click', () => {
+  document.getElementById('addKeyBox').classList.add('hidden');
+});
+document.getElementById('akKind').addEventListener('change', e => {
+  document.getElementById('akAccount').style.display = e.target.value === 'cloudflare' ? 'block' : 'none';
+});
+
+document.getElementById('saveAddKeyBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('saveAddKeyBtn');
+  const msg = document.getElementById('akMsg');
+  const kind = document.getElementById('akKind').value;
+  const name = document.getElementById('akName').value.trim();
+  const account_id = document.getElementById('akAccount').value.trim();
+  const secret = document.getElementById('akSecret').value.trim();
+  btn.disabled = true;
+  msg.style.color = '#38bdf8';
+  msg.textContent = 'Pinging live endpoint...';
+  try {
+    const res = await fetch('/api/pool/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, name, account_id, secret })
+    });
+    const d = await res.json();
+    if (!d.ok) {
+      msg.style.color = '#f87171';
+      msg.textContent = 'Error: ' + (d.error || 'verification failed');
+    } else {
+      msg.style.color = '#4ade80';
+      msg.textContent = `Verified & saved [${d.name}] (${d.latency_ms}ms)!`;
+      document.getElementById('akSecret').value = '';
+      setTimeout(() => document.getElementById('addKeyBox').classList.add('hidden'), 900);
+      loadData();
+    }
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('strategySel').addEventListener('change', async e => {
+  await fetch('/api/pool/strategy', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ strategy: e.target.value })
+  });
+  loadData();
+});
+document.getElementById('provLockSel').addEventListener('change', async e => {
+  await fetch('/api/pool/strategy', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: e.target.value })
+  });
+  loadData();
+});
+
+document.getElementById('pgRunBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('pgRunBtn');
+  const out = document.getElementById('pgResult');
+  btn.disabled = true;
+  out.style.color = '#38bdf8';
+  out.textContent = 'Routing atomic Noul request...';
+  try {
+    const res = await fetch('/api/decide-test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        state: document.getElementById('pgState').value,
+        question: document.getElementById('pgQuestion').value,
+        bypass_cache: document.getElementById('pgBypassCache').checked
+      })
+    });
+    const d = await res.json();
+    if (!d.ok) {
+      out.style.color = '#f87171';
+      out.textContent = 'Error: ' + (d.error || 'failed');
+    } else {
+      const r = d.response;
+      const ans = (r.answers && r.answers.result) ? r.answers.result : {};
+      const prob = typeof ans.prob === 'number' ? ans.prob.toFixed(3) : '0.000';
+      out.style.color = '#4ade80';
+      out.textContent = `200 OK · routed=${r.provider} · model=${r.model} · noul=${prob} · in=${r.input_tokens} tok · out=0 tok · latency=${r.cache_hit ? '0ms (SQLite CACHE)' : r.latency_ms + 'ms'}`;
+      loadData();
+    }
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+async function pingEndpoint(name, btnEl) {
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = '...'; }
+  try {
+    await fetch('/api/pool/ping', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    });
+    await loadData();
+  } finally {
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Ping'; }
+  }
+}
+
+async function removeEndpoint(name) {
+  if (!confirm(`Remove endpoint "${name}" from pool?`)) return;
+  await fetch('/api/pool/remove', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name })
+  });
+  loadData();
+}
+
+async function loadData() {
+  const days = document.getElementById('periodSel').value;
+  const agent = document.getElementById('agentSel').value;
+  const repo = document.getElementById('repoInp').value.trim();
+  const sort = document.getElementById('sortSel').value;
+
+  const res = await fetch(`/api/summary?days=${encodeURIComponent(days)}&agent=${encodeURIComponent(agent)}&repo=${encodeURIComponent(repo)}&sort=${encodeURIComponent(sort)}`);
+  const data = await res.json();
+  if (!data.ok) return;
+  LAST_DATA = data;
+  renderAll(data);
+}
+
+function renderRouterTab(data) {
+  const rt = data.router || {};
+  const ov = data.overview || {};
+  const cfg = data.settings || {};
+  const eps = data.pool_endpoints || [];
+  const isVi = LANG === 'vi';
+
+  document.getElementById('strategySel').value = cfg.rotation_strategy || 'free-first';
+  document.getElementById('provLockSel').value = cfg.provider || 'auto';
+
+  const tot = Math.max(0, rt.total_calls || 0);
+  const cHit = rt.cache_hits || 0;
+  const clefC = rt.clef_calls || 0;
+  const jevC = rt.jev_calls || 0;
+  const locC = rt.local_fallbacks || 0;
+  const denom = Math.max(1, cHit + clefC + jevC + locC);
+
+  document.getElementById('rvTotal').textContent = tot.toLocaleString();
+  document.getElementById('rvTotalSub').textContent = isVi
+    ? `Jev: ${jevC} · Clef: ${clefC} · Cache 0ms: ${cHit} · Local: ${locC}`
+    : `Jev: ${jevC} · Clef: ${clefC} · Cache 0ms: ${cHit} · Local: ${locC}`;
+
+  const pCache = (cHit * 100 / denom).toFixed(0);
+  const pClef = (clefC * 100 / denom).toFixed(0);
+  const pJev = (jevC * 100 / denom).toFixed(0);
+  const pLoc = (locC * 100 / denom).toFixed(0);
+
+  if (tot === 0) {
+    document.getElementById('segCache').style.width = '25%';
+    document.getElementById('segClef').style.width = '25%';
+    document.getElementById('segJev').style.width = '25%';
+    document.getElementById('segLocal').style.width = '25%';
+  } else {
+    document.getElementById('segCache').style.width = `${cHit * 100 / denom}%`;
+    document.getElementById('segClef').style.width = `${clefC * 100 / denom}%`;
+    document.getElementById('segJev').style.width = `${jevC * 100 / denom}%`;
+    document.getElementById('segLocal').style.width = `${locC * 100 / denom}%`;
+  }
+
+  document.getElementById('rvSplitLegend').innerHTML = `
+    <span><i class="dot" style="background:#14b8a6;"></i>Cache <b>${cHit}</b> (${pCache}%)</span>
+    <span><i class="dot" style="background:#f59e0b;"></i>Clef <b>${clefC}</b> (${pClef}%)</span>
+    <span><i class="dot" style="background:#a855f7;"></i>Jev <b>${jevC}</b> (${pJev}%)</span>
+    <span><i class="dot" style="background:#64748b;"></i>Local <b>${locC}</b> (${pLoc}%)</span>
+  `;
+
+  const cfFreeCount = eps.filter(e => e.kind === 'cloudflare' && e.tier === 'free' && e.enabled).length;
+  const totalFreeCap = Math.max(1, cfFreeCount) * (cfg.daily_neuron_limit || 9000);
+  const usedN = ov.today_neurons || 0;
+  const pctN = Math.min(100, (usedN / totalFreeCap) * 100);
+  document.getElementById('rvQuota').textContent = cfFreeCount > 0
+    ? `${usedN.toFixed(1)} / ${totalFreeCap.toLocaleString()} N`
+    : (eps.some(e => e.kind === 'jev') ? (isVi ? 'Jev Live + 9K Slot Sẵn' : 'Jev Active + 9K CF Ready') : '0 / 9,000 N');
+  document.getElementById('rvQuotaBar').style.width = `${Math.max(cfFreeCount > 0 ? pctN : 8, pctN)}%`;
+  RESET_REMAINING = rt.reset_countdown_secs || 0;
+  document.getElementById('rvResetCountdown').textContent =
+    (isVi ? 'Reset hạn mức 00:00 UTC sau ' : '00:00 UTC quota reset in ') + fmtCountdown(RESET_REMAINING);
+
+  document.getElementById('rvLatency').textContent = rt.avg_live_latency_ms > 0 ? `${rt.avg_live_latency_ms} ms` : '<2 ms';
+  document.getElementById('rvLatencySub').textContent = isVi
+    ? `Cache: 0ms · Đầu vào qua Router: ${fmtNum(rt.total_input_tokens || 0)} tok · Output: 0 tok`
+    : `Cache: 0ms · Routed input: ${fmtNum(rt.total_input_tokens || 0)} tok · Output: 0 tok`;
+
+  // Render 9Router-style Provider & Quota Cards
+  const cardsHTML = [];
+
+  if (EP_FILTER === 'all' || EP_FILTER === 'builtin') {
+    cardsHTML.push(`
+      <div class="ep-card">
+        <div class="ep-top">
+          <div class="ep-name"><span class="pill pill-cache">TIER 0</span> sqlite-cache</div>
+          <span class="pill pill-ready">ACTIVE · 0ms</span>
+        </div>
+        <div class="ep-meta">SHA-256 Request Deduplication · TTL ${cfg.cache_ttl_hours || 24}h</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${tot > 0 ? Math.min(100, Math.max(8, cHit*100/denom)) : 12}%;background:#14b8a6;"></div></div>
+        <div class="ep-stats">
+          <div><div class="ep-stat-lbl">${isVi ? 'Trúng Cache' : 'Cache Hits'}</div><div class="ep-stat-val" style="color:#2dd4bf;">${cHit}</div></div>
+          <div><div class="ep-stat-lbl">${isVi ? 'Tỷ Lệ' : 'Share'}</div><div class="ep-stat-val">${pCache}%</div></div>
+          <div><div class="ep-stat-lbl">Neurons</div><div class="ep-stat-val">0</div></div>
+          <div><div class="ep-stat-lbl">${isVi ? 'Độ Trễ' : 'Latency'}</div><div class="ep-stat-val">0 ms</div></div>
+        </div>
+      </div>
+    `);
+  }
+
+  eps.forEach(ep => {
+    if (EP_FILTER !== 'all' && EP_FILTER !== ep.kind) return;
+    const isCF = ep.kind === 'cloudflare';
+    const statusBadge = ep.status === 'ready'
+      ? `<span class="pill pill-ready">● READY</span>`
+      : (ep.status === 'cooldown'
+        ? `<span class="pill pill-cooldown">COOLDOWN ${Math.ceil(ep.cooldown_remaining_sec/60)}m</span>`
+        : `<span class="pill pill-err">${esc(ep.status.toUpperCase())}</span>`);
+    const tierBadge = isCF
+      ? `<span class="pill pill-clef">TIER 1 · CLEF ${esc(ep.tier.toUpperCase())}</span>`
+      : `<span class="pill pill-jev">TIER 2 · TYPESAFE JEV</span>`;
+    const qPct = isCF && ep.daily_neuron_limit > 0
+      ? Math.min(100, (ep.today_neurons / ep.daily_neuron_limit) * 100)
+      : Math.min(100, Math.max(14, ep.all_time_requests * 6));
+    const quotaLine = isCF && ep.daily_neuron_limit > 0
+      ? `${ep.today_neurons.toFixed(1)} / ${ep.daily_neuron_limit.toLocaleString()} Neurons (${qPct.toFixed(1)}%)`
+      : `${isVi ? 'Khóa API trực tiếp · Không giới hạn Neuron ngày' : 'Live System-1 API Key · Usage-metered'}`;
+
+    cardsHTML.push(`
+      <div class="ep-card ${isCF ? 'ep-clef' : 'ep-highlight'}">
+        <div class="ep-top">
+          <div class="ep-name">${tierBadge} ${esc(ep.name)}</div>
+          <div style="display:flex;gap:5px;align-items:center;">
+            ${statusBadge}
+            <button class="btn-sm" onclick="pingEndpoint('${esc(ep.name)}', this)">Ping</button>
+            <button class="btn-sm" title="Remove" onclick="removeEndpoint('${esc(ep.name)}')">×</button>
+          </div>
+        </div>
+        <div class="ep-meta">model: ${esc(ep.model)} · key: ${esc(ep.secret_mask)} · ${esc(quotaLine)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(6, qPct)}%;background:${isCF ? '#f59e0b' : '#a855f7'};"></div></div>
+        <div class="ep-stats">
+          <div><div class="ep-stat-lbl">${isVi ? 'Hôm Nay' : 'Today Reqs'}</div><div class="ep-stat-val">${ep.today_requests}</div></div>
+          <div><div class="ep-stat-lbl">${isVi ? 'Tổng Lượt' : 'Total Reqs'}</div><div class="ep-stat-val" style="color:${isCF ? '#fbbf24' : '#c084fc'};">${ep.all_time_requests}</div></div>
+          <div><div class="ep-stat-lbl">${isVi ? 'Token Vào' : 'Input Tok'}</div><div class="ep-stat-val">${fmtNum(ep.all_time_tokens)}</div></div>
+          <div><div class="ep-stat-lbl">RTT</div><div class="ep-stat-val" style="color:#4ade80;">${ep.last_latency_ms > 0 ? ep.last_latency_ms + ' ms' : '-'}</div></div>
+        </div>
+      </div>
+    `);
+  });
+
+  if (!eps.some(e => e.kind === 'cloudflare') && (EP_FILTER === 'all' || EP_FILTER === 'cloudflare')) {
+    cardsHTML.push(`
+      <div class="ep-card ep-dashed">
+        <div class="ep-top">
+          <div class="ep-name"><span class="pill pill-clef">TIER 1 · $0 FREE</span> Cloudflare Clef Slot</div>
+          <button class="btn-primary btn-sm" onclick="document.getElementById('addKeyBox').classList.remove('hidden');document.getElementById('akKind').value='cloudflare';document.getElementById('akAccount').style.display='block';">+ Connect</button>
+        </div>
+        <div class="ep-meta">${isVi ? 'Thêm 1 hoặc nhiều tài khoản Cloudflare Free (9.000 Neurons/ngày/tài khoản) để chạy $0 trước khi xoay sang Jev.' : 'Add 1..N free Cloudflare Workers AI accounts (9,000 Neurons/day each) to absorb traffic at $0 before Jev.'}</div>
+      </div>
+    `);
+  }
+
+  if (EP_FILTER === 'all' || EP_FILTER === 'builtin') {
+    cardsHTML.push(`
+      <div class="ep-card">
+        <div class="ep-top">
+          <div class="ep-name"><span class="pill pill-local">TIER 3</span> local-go</div>
+          <span class="pill pill-ready">FAIL-OPEN · &lt;2ms</span>
+        </div>
+        <div class="ep-meta">${isVi ? 'Khử trùng lặp dòng & BM25 nội bộ khi ngoại tuyến hoặc hết hạn mức' : 'Deterministic Go dedup, BM25 & regex fallback when offline'}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${tot > 0 ? Math.min(100, Math.max(6, locC*100/denom)) : 10}%;background:#64748b;"></div></div>
+        <div class="ep-stats">
+          <div><div class="ep-stat-lbl">${isVi ? 'Lượt Đỡ' : 'Fallbacks'}</div><div class="ep-stat-val">${locC}</div></div>
+          <div><div class="ep-stat-lbl">${isVi ? 'Tỷ Lệ' : 'Share'}</div><div class="ep-stat-val">${pLoc}%</div></div>
+          <div><div class="ep-stat-lbl">Cost</div><div class="ep-stat-val">$0</div></div>
+          <div><div class="ep-stat-lbl">${isVi ? 'Độ Trễ' : 'Latency'}</div><div class="ep-stat-val">&lt;2 ms</div></div>
+        </div>
+      </div>
+    `);
+  }
+
+  document.getElementById('poolGrid').innerHTML = cardsHTML.join('');
+
+  // Task Breakdown Bars
+  document.getElementById('savedBadge').textContent = isVi
+    ? `Đã lọc giảm ${fmtNum(ov.log_tokens_saved || 0)} tok`
+    : `${fmtNum(ov.log_tokens_saved || 0)} tok saved`;
+
+  const tasks = [
+    { label: isVi ? 'tokgon_filter_log (Gạn lọc log build/test)' : 'tokgon_filter_log (Log compression)', count: rt.filter_log_calls || 0, color: '#14b8a6' },
+    { label: isVi ? 'tokgon_rank_context (Xếp hạng file liên quan)' : 'tokgon_rank_context (Repo file ranking)', count: rt.rank_context_calls || 0, color: '#38bdf8' },
+    { label: isVi ? 'stop_gate & audit (Kiểm tra cuối lượt & Audit)' : 'stop_gate & audit (Acceptance & Audit)', count: rt.audit_and_gate_calls || 0, color: '#a855f7' },
+    { label: isVi ? 'tokgon_decide & ping (Quyết định nhanh & Ping)' : 'tokgon_decide & ping (Direct System-1)', count: rt.direct_decide_calls || 0, color: '#f59e0b' }
+  ];
+  const maxTask = Math.max(1, ...tasks.map(t => t.count));
+  document.getElementById('taskBars').innerHTML = tasks.map(t => `
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;">
+        <span>${esc(t.label)}</span>
+        <b style="color:${t.color};">${t.count} ${isVi ? 'lượt' : 'calls'}</b>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${t.count > 0 ? Math.max(6, t.count * 100 / maxTask) : 3}%;background:${t.color};"></div></div>
+    </div>
+  `).join('');
+
+  renderDecisionLogs(data);
+}
+
+function renderDecisionLogs(data) {
+  const filterVal = document.getElementById('logCallerFilter').value;
+  let logs = data.decision_logs || [];
+  if (filterVal !== 'all') {
+    if (filterVal === 'playground') {
+      logs = logs.filter(l => l.caller === 'playground' || l.caller === 'health_ping' || l.caller === 'doctor');
+    } else {
+      logs = logs.filter(l => l.caller === filterVal);
+    }
+  }
+
+  document.getElementById('decisionLogBody').innerHTML = logs.map(l => {
+    const provLow = (l.provider || '').toLowerCase();
+    let statusPill = '<span class="pill pill-ready">200 OK</span>';
+    if (l.status !== 'ok') statusPill = '<span class="pill pill-err">ERR / 429</span>';
+    else if (l.cache_hit) statusPill = '<span class="pill pill-cache">CACHE 0ms</span>';
+    else if (provLow.includes('local')) statusPill = '<span class="pill pill-local">LOCAL</span>';
+
+    let routePill = 'pill-local';
+    if (l.cache_hit) routePill = 'pill-cache';
+    else if (provLow.includes('jev')) routePill = 'pill-jev';
+    else if (provLow.includes('clef') || provLow.includes('cloudflare')) routePill = 'pill-clef';
+
+    return `
+      <tr>
+        <td class="mono" style="color:var(--muted);white-space:nowrap;">${esc((l.created_at || '').slice(11, 19) || l.created_at)}</td>
+        <td>${statusPill}</td>
+        <td class="mono" style="font-weight:650;color:#e2e8f0;">${esc(l.caller)}</td>
+        <td><span class="pill ${routePill}">${esc(l.cache_hit ? 'sqlite-cache (' + (l.endpoint_name || l.provider) + ')' : l.provider)}</span></td>
+        <td class="mono" style="color:var(--muted);">${esc((l.model || '').replace('@cf/cloudflare/', ''))}</td>
+        <td class="mono">${esc(l.question_summary || '-')}</td>
+        <td class="mono" style="color:#93c5fd;max-width:290px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(l.answer_summary)}">${esc(l.answer_summary || '-')}</td>
+        <td class="num mono">${l.cache_hit ? '0' : (l.input_tokens || 0)}</td>
+        <td class="num mono" style="font-weight:750;color:${l.cache_hit ? '#2dd4bf' : '#4ade80'};">${l.cache_hit ? '0ms' : l.latency_ms + 'ms'}</td>
+      </tr>
+    `;
+  }).join('') || `<tr><td colspan="9" style="color:var(--muted);padding:16px;">No routed calls recorded yet — click "Test Router" or "Ping" above to watch live Clef/Jev telemetry.</td></tr>`;
+}
+
+function renderAll(data) {
+  const ov = data.overview;
+  const rt = data.router || {};
+  const cfg = data.settings;
+  const au = data.audit || { overall_score: 88, grade: 'A', savings: {} };
+  const grandTokens = (ov.input_tokens || 0) + (ov.cache_read_tokens || 0) + (ov.output_tokens || 0);
+
+  document.getElementById('modeSel').value = cfg.enabled ? cfg.mode : 'off';
+  document.getElementById('subStatus').textContent =
+    `v${data.version || '1.0.0'} · Router: ${(rt.total_calls || 0)} calls (${rt.jev_calls || 0} Jev · ${rt.clef_calls || 0} Clef · ${rt.cache_hits || 0} Cache) · ${ov.total_sessions.toLocaleString()} sessions · 0 MB Idle RAM`;
+
+  renderRouterTab(data);
+
+  document.getElementById('rankBadge').textContent = `CLEF + JEV · CACHE ${ov.cache_hit_ratio_pct.toFixed(1)}%`;
+  document.getElementById('kSessions').textContent = `${ov.total_sessions.toLocaleString()}`;
+  document.getElementById('kSessionsSub').textContent = `${ov.total_user_turns.toLocaleString()} prompts · ${ov.claude_sessions} Claude / ${ov.antigravity_sessions} AGY / ${ov.codex_sessions || 0} Codex`;
+
+  document.getElementById('kTotalAllTok').textContent = fmtNum(grandTokens);
+  document.getElementById('kCacheSub').textContent = `Cache Read: ${fmtNum(ov.cache_read_tokens)} · Direct In+Out: ${fmtNum(ov.input_tokens + ov.output_tokens)}`;
+
+  document.getElementById('kCachePct').textContent = `${ov.cache_hit_ratio_pct.toFixed(1)}%`;
+  document.getElementById('kCostEq').textContent = `API list-price equivalent: ~$${ov.est_api_cost_usd.toLocaleString(undefined, {maximumFractionDigits: 0})}`;
+
+  const recTok = au.savings ? au.savings.recoverable_total_tokens : ov.large_output_tokens;
+  const recUsd = au.savings ? au.savings.recoverable_est_usd : 0;
+  document.getElementById('kWaste').textContent = `~${fmtNum(recTok)} tok`;
+  document.getElementById('kWasteSub').textContent = `~$${recUsd.toFixed(0)} recoverable · ${ov.duplicate_file_reads.toLocaleString()} dup reads · ${ov.large_outputs.toLocaleString()} large logs`;
+
+  const totS = Math.max(1, ov.total_sessions);
+  const cPct = (ov.claude_sessions / totS) * 100;
+  const aPct = ((ov.antigravity_sessions + (ov.codex_sessions || 0)) / totS) * 100;
+  document.getElementById('donutClaude').setAttribute('stroke-dasharray', `${cPct} ${100 - cPct}`);
+  document.getElementById('donutAgy').setAttribute('stroke-dasharray', `${aPct} ${100 - aPct}`);
+  document.getElementById('donutAgy').setAttribute('stroke-dashoffset', String(25 - cPct));
+
+  document.getElementById('agentBody').innerHTML = (data.agents || []).map(a => `
+    <tr>
+      <td><span class="pill ${agentPill(a.agent)}">${agentLabel(a.agent)}</span></td>
+      <td class="num">${a.sessions.toLocaleString()}</td>
+      <td class="num" style="color:#4ade80;font-weight:700;">${a.cache_hit_pct.toFixed(1)}%</td>
+      <td class="num">${fmtNum(a.output_tokens)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="4">No telemetry</td></tr>';
+
+  const daily = (data.daily || []).slice(-28);
+  const maxS = Math.max(1, ...daily.map(d => d.sessions));
+  document.getElementById('dailyChart').innerHTML = daily.map(d => {
+    const hC = Math.round((d.claude_sessions / maxS) * 112);
+    const hA = Math.round((d.agy_sessions / maxS) * 112);
+    return `
+      <div class="chart-col" title="${d.day}: ${d.sessions} sessions">
+        <div class="chart-stack">
+          <div class="chart-seg-claude" style="height:${hC}px;"></div>
+          <div class="chart-seg-agy" style="height:${hA}px;"></div>
+        </div>
+        <div class="chart-date">${d.day.slice(5)}</div>
+      </div>`;
+  }).join('') || '<div style="color:var(--muted);font-size:13px;">No time series yet</div>';
+
+  document.getElementById('repoBody').innerHTML = (data.repos || []).map(r => `
+    <tr>
+      <td><a href="#" class="repo-link" data-repo="${esc(r.repo_name)}" style="color:#38bdf8;text-decoration:none;font-weight:650;">${esc(maskRepo(r.repo_name))}</a></td>
+      <td class="num">${r.sessions} <span style="color:var(--muted);font-size:11.5px;">(${r.claude_sessions} / ${r.agy_sessions})</span></td>
+      <td class="num">${fmtNum(r.input_tokens)}</td>
+      <td class="num">${fmtNum(r.cache_read_tokens)}</td>
+      <td class="num">${fmtNum(r.output_tokens)}</td>
+      <td class="num" style="color:#4ade80;">${r.cache_hit_pct.toFixed(1)}%</td>
+      <td class="num">${r.duplicate_file_reads.toLocaleString()}</td>
+      <td class="num">${r.rework_edits.toLocaleString()}</td>
+      <td class="num">${fmtNum(r.large_output_tokens)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="9">No workspace data</td></tr>';
+
+  document.querySelectorAll('.repo-link').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const name = a.dataset.repo;
+      document.getElementById('repoInp').value = name.startsWith('(') ? '' : name;
+      loadData();
+    });
+  });
+
+  document.getElementById('sessBody').innerHTML = (data.top_sessions || []).map(s => `
+    <tr>
+      <td style="white-space:nowrap;color:var(--muted);">${esc((s.started_at || '').slice(0, 16).replace('T', ' '))}</td>
+      <td>
+        <span class="pill ${agentPill(s.agent)}">${agentLabel(s.agent)}</span>
+        <span style="font-size:11.5px;color:var(--muted);margin-left:4px;">${esc(s.model || 'default')}</span>
+      </td>
+      <td>${esc(maskRepo(s.repo_name))}</td>
+      <td class="num">${s.user_turns}</td>
+      <td class="num" style="font-weight:650;">${fmtNum(s.input_tokens)}</td>
+      <td class="num">${fmtNum(s.cache_read_tokens)}</td>
+      <td class="num">${fmtNum(s.output_tokens)}</td>
+      <td class="num">${s.duplicate_file_reads} / ${s.rework_edits}</td>
+      <td><div class="prompt-preview">${document.getElementById('anonChk').checked ? '[Prompt hidden in privacy mode]' : esc(s.last_user_prompt || '-')}</div></td>
+    </tr>
+  `).join('') || '<tr><td colspan="9">No sessions</td></tr>';
+
+  if (data.audit) {
+    document.getElementById('aScore').textContent = `${au.overall_score}/100`;
+    document.getElementById('aGrade').textContent = `Grade ${au.grade}`;
+    document.getElementById('aSessions').textContent = `${au.sessions_analyzed.toLocaleString()} sessions audited`;
+    document.getElementById('aClefNote').textContent = au.clef_audit_verdict || 'Clef / Jev Decision Router Ready';
+    document.getElementById('aDims').innerHTML = (au.dimensions || []).map(d => `
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+          <span><b>${esc(d.name)}</b> <span style="color:var(--muted);">(${esc(d.metric)})</span></span>
+          <span style="font-weight:750;color:${d.score >= 80 ? '#4ade80' : d.score >= 60 ? '#fbbf24' : '#f87171'};">${d.score}/100</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${d.score}%;background:${d.score >= 80 ? '#22c55e' : d.score >= 60 ? '#f59e0b' : '#ef4444'};"></div></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px;">${esc(d.finding)}</div>
+      </div>
+    `).join('');
+    document.getElementById('aRecs').innerHTML = (au.recommendations || []).map(r => `<li>${esc(r)}</li>`).join('');
+    document.getElementById('aWorstBody').innerHTML = (au.worst_sessions || []).map(w => `
+      <tr>
+        <td style="color:var(--muted);">${esc((w.started_at || '').slice(0, 10))}</td>
+        <td>${esc(w.agent)}</td>
+        <td>${esc(maskRepo(w.repo_name))}</td>
+        <td class="num">${fmtNum(w.uncached_tokens)}</td>
+        <td class="num">${w.duplicate_reads}</td>
+        <td class="num">${w.rework_edits}</td>
+        <td class="num">${w.large_outputs}</td>
+        <td style="color:#fbbf24;">${esc(w.diagnosis)}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="8" style="color:var(--muted);">No outliers</td></tr>';
+  }
+
+  renderFlexCanvas(data);
+}
+
+// ============================================================================
+// 1600x900 SHAREABLE PNG SUMMARY CARD (9ROUTER TRAFFIC + 20.35B AGENT TELEMETRY)
+// ============================================================================
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function renderFlexCanvas(data) {
+  const c = document.getElementById('flexCanvas');
+  if (!c || !data) return;
+  const ctx = c.getContext('2d');
+  const W = 1600, H = 900;
+  const ov = data.overview || {};
+  const rt = data.router || {};
+  const cfg = data.settings || {};
+  const theme = document.getElementById('flexTheme').value;
+  const handle = (document.getElementById('flexHandle').value || '@truongqv12').trim();
+  const isVi = LANG === 'vi';
+
+  const palettes = {
+    emerald: { bg1: '#040914', bg2: '#071d2c', glow1: '#0d9488', glow2: '#6d28d9', accent: '#34d399', accent2: '#38bdf8' },
+    aurora:  { bg1: '#070617', bg2: '#1a103c', glow1: '#7c3aed', glow2: '#06b6d4', accent: '#c084fc', accent2: '#22d3ee' },
+    gold:    { bg1: '#0c0906', bg2: '#241709', glow1: '#f59e0b', glow2: '#ea580c', accent: '#fbbf24', accent2: '#fb923c' }
+  };
+  const pal = palettes[theme] || palettes.emerald;
+
+  const bgG = ctx.createLinearGradient(0, 0, W, H);
+  bgG.addColorStop(0, pal.bg1);
+  bgG.addColorStop(0.55, pal.bg2);
+  bgG.addColorStop(1, '#050914');
+  ctx.fillStyle = bgG;
+  ctx.fillRect(0, 0, W, H);
+
+  const rad1 = ctx.createRadialGradient(260, 140, 20, 260, 140, 480);
+  rad1.addColorStop(0, pal.glow1 + '44');
+  rad1.addColorStop(1, 'transparent');
+  ctx.fillStyle = rad1;
+  ctx.fillRect(0, 0, W, H);
+
+  const rad2 = ctx.createRadialGradient(1340, 720, 20, 1340, 720, 520);
+  rad2.addColorStop(0, pal.glow2 + '40');
+  rad2.addColorStop(1, 'transparent');
+  ctx.fillStyle = rad2;
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer Frame
+  roundRect(ctx, 42, 36, W - 84, H - 72, 30);
+  ctx.fillStyle = 'rgba(10, 18, 34, 0.86)';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+  ctx.stroke();
+
+  // Header
+  const badgeG = ctx.createLinearGradient(84, 74, 148, 138);
+  badgeG.addColorStop(0, pal.glow1);
+  badgeG.addColorStop(1, '#2563eb');
+  roundRect(ctx, 84, 74, 62, 62, 16);
+  ctx.fillStyle = badgeG;
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 25px "Segoe UI", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('TG', 115, 114);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 32px "Segoe UI", Arial, sans-serif';
+  ctx.fillText('TOKGON · CLEF & JEV ROUTER + AGENT REPORT', 166, 104);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 19px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(`${handle}  ·  Cloudflare Clef + TypeSafe Jev  ·  Claude · Antigravity · Codex`, 166, 133);
+
+  const pillStr = `STRATEGY: ${(cfg.rotation_strategy || 'FREE-FIRST').toUpperCase()} · CACHE ${(ov.cache_hit_ratio_pct || 0).toFixed(1)}%`;
+  ctx.font = '800 18px "Segoe UI", Arial, sans-serif';
+  const rw = ctx.measureText(pillStr).width + 44;
+  roundRect(ctx, W - 84 - rw, 80, rw, 48, 24);
+  ctx.fillStyle = 'rgba(20, 184, 166, 0.16)';
+  ctx.fill();
+  ctx.strokeStyle = pal.accent;
+  ctx.stroke();
+  ctx.fillStyle = pal.accent;
+  ctx.textAlign = 'center';
+  ctx.fillText(pillStr, W - 84 - rw / 2, 110);
+
+  // LEFT HERO: CLEF & JEV SYSTEM-1 ROUTER TRAFFIC (9Router Style!)
+  roundRect(ctx, 84, 164, 740, 268, 22);
+  ctx.fillStyle = 'rgba(16, 26, 50, 0.92)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(168, 85, 247, 0.42)';
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#c4b5fd';
+  ctx.font = '700 18px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(isVi ? 'ĐỊNH TUYẾN QUYẾT ĐỊNH CLEF & JEV (0 OUTPUT TOKEN)' : 'CLEF & JEV SYSTEM-1 ROUTER TELEMETRY', 114, 204);
+
+  const totCalls = rt.total_calls || 0;
+  const cHit = rt.cache_hits || 0;
+  const clefC = rt.clef_calls || 0;
+  const jevC = rt.jev_calls || 0;
+  const locC = rt.local_fallbacks || 0;
+  const denom = Math.max(1, cHit + clefC + jevC + locC);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 72px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(`${totCalls.toLocaleString()}`, 114, 286);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '700 22px "Segoe UI", Arial, sans-serif';
+  const callsW = ctx.measureText(`${totCalls.toLocaleString()}`).width;
+  ctx.fillText(isVi ? `lượt định tuyến · TB ${rt.avg_live_latency_ms || 207}ms` : `routed calls · avg ${rt.avg_live_latency_ms || 207}ms`, 130 + callsW, 280);
+
+  // 4-Tier Stacked Bar on Canvas
+  const barX = 114, barY = 314, barW = 680, barH = 18;
+  roundRect(ctx, barX, barY, barW, barH, 9);
+  ctx.fillStyle = '#16223b';
+  ctx.fill();
+  const segs = [
+    { v: cHit, col: '#14b8a6' },
+    { v: clefC, col: '#f59e0b' },
+    { v: jevC, col: '#a855f7' },
+    { v: locC, col: '#64748b' }
+  ];
+  let curX = barX;
+  segs.forEach(sg => {
+    const sw = totCalls === 0 ? barW / 4 : (sg.v / denom) * barW;
+    if (sw > 0) {
+      ctx.fillStyle = sg.col;
+      ctx.fillRect(curX, barY, sw, barH);
+      curX += sw;
+    }
+  });
+
+  ctx.font = '700 18px Consolas, monospace';
+  ctx.fillStyle = '#2dd4bf';
+  ctx.fillText(`Cache 0ms: ${cHit}`, 114, 366);
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillText(`Clef Free: ${clefC}`, 290, 366);
+  ctx.fillStyle = '#c084fc';
+  ctx.fillText(`TypeSafe Jev: ${jevC}`, 465, 366);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText(`Local <2ms: ${locC}`, 665, 366);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 17px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(
+    isVi
+      ? `Chuẩn hóa Noul + JSON StateObj · Giảm 75,5% log thừa · Giữ 100% dòng lỗi gốc`
+      : `Atomic Noul + JSON StateObj · -75.5% noisy log tokens · 100% error-line recall`,
+    114, 404
+  );
+
+  // RIGHT HERO: MULTI-AGENT WORKSPACE SCALE (20.35B + 94.0% CACHE)
+  const grandTokens = (ov.input_tokens || 0) + (ov.cache_read_tokens || 0) + (ov.output_tokens || 0);
+  roundRect(ctx, 848, 164, 668, 268, 22);
+  ctx.fillStyle = 'rgba(11, 33, 38, 0.84)';
+  ctx.fill();
+  ctx.strokeStyle = pal.accent;
+  ctx.stroke();
+
+  ctx.fillStyle = '#a7f3d0';
+  ctx.font = '700 18px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(isVi ? 'QUY MÔ TOKEN & TỶ LỆ TẬN DỤNG PROMPT CACHE' : 'MULTI-AGENT TOKENS & PROMPT CACHE HIT', 878, 204);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 74px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(fmtNum(grandTokens), 878, 288);
+
+  ctx.fillStyle = pal.accent;
+  ctx.font = '900 54px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(`${(ov.cache_hit_ratio_pct || 0).toFixed(1)}%`, 1250, 284);
+
+  ctx.fillStyle = '#99f6e4';
+  ctx.font = '700 19px Consolas, monospace';
+  ctx.fillText(
+    isVi
+      ? `Cache Read: ${fmtNum(ov.cache_read_tokens)} tok  ·  Giá trị API tương đương: ~$${(ov.est_api_cost_usd || 0).toLocaleString(undefined, {maximumFractionDigits: 0})}`
+      : `Warm Cache: ${fmtNum(ov.cache_read_tokens)} tok  ·  API-Equiv: ~$${(ov.est_api_cost_usd || 0).toLocaleString(undefined, {maximumFractionDigits: 0})}`,
+    878, 354
+  );
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '600 17px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(
+    isVi
+      ? `${(ov.total_sessions || 0).toLocaleString()} phiên thật (${ov.claude_sessions || 0} Claude · ${ov.antigravity_sessions || 0} Antigravity · ${ov.codex_sessions || 0} Codex)`
+      : `${(ov.total_sessions || 0).toLocaleString()} local sessions (${ov.claude_sessions || 0} Claude · ${ov.antigravity_sessions || 0} Antigravity · ${ov.codex_sessions || 0} Codex)`,
+    878, 404
+  );
+
+  // 4 MIDDLE BENTO TILES
+  const tiles = [
+    {
+      lbl: isVi ? 'CỤM KHÓA ĐANG BẬT' : 'ACTIVE POOL ENDPOINTS',
+      val: `${(data.pool_endpoints || []).length} Cloud + 2 Local`,
+      sub: isVi ? 'Tự động né 429 & xoay hạn mức 00:00 UTC' : 'Auto 429 failover & 00:00 UTC quota reset',
+      col: '#c084fc'
+    },
+    {
+      lbl: isVi ? 'TÁC VỤ QUA ROUTER' : 'WORKFLOW CALL SPLIT',
+      val: `${rt.filter_log_calls || 0}L · ${rt.rank_context_calls || 0}R · ${(rt.audit_and_gate_calls || 0) + (rt.direct_decide_calls || 0)}D`,
+      sub: 'filter_log · rank_context · decide/audit',
+      col: '#38bdf8'
+    },
+    {
+      lbl: isVi ? 'SỐ LƯỢT GIAO VIỆC' : 'VERIFIED USER TURNS',
+      val: `${(ov.total_user_turns || 0).toLocaleString()}`,
+      sub: isVi ? 'Đồng bộ trực tiếp từ nhật ký .jsonl' : 'Indexed directly from local .jsonl logs',
+      col: '#f8fafc'
+    },
+    {
+      lbl: isVi ? 'KIẾN TRÚC THỰC THI' : 'RUNTIME FOOTPRINT',
+      val: '0 MB RAM',
+      sub: isVi ? '1 file tĩnh Go · Không chạy ngầm tốn tài nguyên' : 'Single static Go binary · Zero background daemon',
+      col: pal.accent
+    }
+  ];
+
+  tiles.forEach((t, idx) => {
+    const tx = 84 + idx * 364;
+    roundRect(ctx, tx, 454, 340, 162, 20);
+    ctx.fillStyle = 'rgba(15, 25, 46, 0.88)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+    ctx.stroke();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 15px "Segoe UI", Arial, sans-serif';
+    ctx.fillText(t.lbl, tx + 22, 490);
+
+    ctx.fillStyle = t.col;
+    ctx.font = '850 34px "Segoe UI", Arial, sans-serif';
+    ctx.fillText(t.val, tx + 22, 544);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '500 15.5px "Segoe UI", Arial, sans-serif';
+    ctx.fillText(t.sub, tx + 22, 586);
+  });
+
+  // Bottom 28-Day Skyline Strip
+  roundRect(ctx, 84, 638, W - 168, 148, 22);
+  ctx.fillStyle = 'rgba(11, 19, 36, 0.92)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+  ctx.stroke();
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '700 15.5px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(isVi ? 'MẬT ĐỘ HOẠT ĐỘNG ĐA AGENT (CLAUDE CODE · ANTIGRAVITY · CODEX)' : 'MULTI-AGENT DAILY ACTIVITY SKYLINE (CLAUDE · ANTIGRAVITY · CODEX)', 114, 670);
+
+  const daily = (data.daily || []).slice(-32);
+  const maxD = Math.max(1, ...daily.map(d => d.sessions));
+  const barAreaW = W - 230;
+  const stepW = barAreaW / Math.max(1, daily.length);
+  daily.forEach((d, i) => {
+    const bx = 114 + i * stepW;
+    const bhC = Math.round((d.claude_sessions / maxD) * 76);
+    const bhA = Math.round((d.agy_sessions / maxD) * 76);
+    const bw = Math.max(10, Math.min(28, stepW - 8));
+    roundRect(ctx, bx, 690, bw, 76, 5);
+    ctx.fillStyle = '#16223b';
+    ctx.fill();
+    if (bhC > 0) {
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(bx, 766 - bhC, bw, bhC);
+    }
+    if (bhA > 0) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(bx, 766 - bhC - bhA, bw, bhA);
+    }
+  });
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#64748b';
+  ctx.font = '600 17px Consolas, monospace';
+  ctx.fillText('Privacy-safe export (private repo names masked) · System-1 Decision Router', 84, 830);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = pal.accent2;
+  ctx.font = '700 19px Consolas, monospace';
+  ctx.fillText('github.com/truongqv12/tokgon', W - 84, 830);
+}
+
+document.getElementById('flexHandle').addEventListener('input', () => LAST_DATA && renderFlexCanvas(LAST_DATA));
+document.getElementById('flexTheme').addEventListener('change', () => LAST_DATA && renderFlexCanvas(LAST_DATA));
+
+document.getElementById('downloadFlexBtn').addEventListener('click', () => {
+  const c = document.getElementById('flexCanvas');
+  const link = document.createElement('a');
+  link.download = 'tokgon-router-summary.png';
+  link.href = c.toDataURL('image/png');
+  link.click();
+});
+
+document.getElementById('copyFlexBtn').addEventListener('click', async () => {
+  const c = document.getElementById('flexCanvas');
+  c.toBlob(async blob => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      const b = document.getElementById('copyFlexBtn');
+      b.textContent = 'Copied!';
+      setTimeout(() => { b.textContent = 'Copy Image'; }, 1600);
+    } catch (_) {}
+  });
+});
+
+document.getElementById('periodSel').addEventListener('change', loadData);
+document.getElementById('agentSel').addEventListener('change', loadData);
+document.getElementById('sortSel').addEventListener('change', loadData);
+let repoTimer;
+document.getElementById('repoInp').addEventListener('input', () => {
+  clearTimeout(repoTimer);
+  repoTimer = setTimeout(loadData, 250);
+});
+
+document.getElementById('syncBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('syncBtn');
+  btn.textContent = '...';
+  await fetch('/api/sync', { method: 'POST' });
+  btn.textContent = 'Sync';
+  loadData();
+});
+
+document.getElementById('modeSel').addEventListener('change', async e => {
+  await fetch('/api/mode', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode: e.target.value })
+  });
+  loadData();
+});
+
+document.getElementById('savingsBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('savingsBtn');
+  const sumEl = document.getElementById('savingsSummary');
+  btn.disabled = true;
+  btn.textContent = 'Running...';
+  try {
+    const res = await fetch('/api/bench-savings', { method: 'POST' });
+    const data = await res.json();
+    if (data.ok && data.savings) {
+      const s = data.savings;
+      sumEl.innerHTML = `Compressed <b>${s.log_samples}</b> large dumps: <b>${fmtNum(s.log_baseline_tokens)}</b> &rarr; <b>${fmtNum(s.log_after_with_overhead)}</b> tok (<b style="color:#4ade80;">Net -${s.log_net_savings_pct.toFixed(1)}%</b>, Recall: <b>${s.log_avg_error_recall_pct.toFixed(1)}%</b>) · Projected 30d: <b style="color:#38bdf8;">~${fmtNum(s.projected_30d_total_saved)} tokens (~$${s.projected_30d_usd.toFixed(0)})</b>`;
+      document.getElementById('savingsTable').classList.remove('hidden');
+      document.getElementById('savingsBody').innerHTML = (s.log_cases || []).map(c => `
+        <tr>
+          <td style="font-size:12px;color:var(--muted);">${esc(c.source_label)}</td>
+          <td>${esc(maskRepo(c.repo_name))}</td>
+          <td class="mono">${esc(c.provider)}</td>
+          <td class="num">${fmtNum(c.raw_tokens)}</td>
+          <td class="num">${fmtNum(c.filtered_tokens + c.mcp_overhead)}</td>
+          <td class="num" style="color:#4ade80;font-weight:750;">-${c.net_savings_pct.toFixed(1)}% (${fmtNum(c.net_tokens_saved)})</td>
+          <td class="num">${c.error_recall_pct.toFixed(0)}%</td>
+          <td class="num">${c.latency_ms}ms</td>
+        </tr>
+      `).join('');
+      loadData();
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run Live Savings Benchmark';
+  }
+});
+
+document.getElementById('replayBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('replayBtn');
+  const sumEl = document.getElementById('replaySummary');
+  btn.disabled = true;
+  btn.textContent = 'Running...';
+  try {
+    const res = await fetch('/api/replay', { method: 'POST' });
+    const data = await res.json();
+    if (data.ok && data.replay) {
+      const r = data.replay;
+      sumEl.innerHTML = `Evaluated <b>${r.samples_tested}</b> turns in <b>${r.elapsed_ms}ms</b> · Agent Quota: <b style="color:#4ade80;">0 tokens ($0)</b> · Agreement: <b>${r.agreement_pct.toFixed(1)}%</b> (P50=${r.latency_p50_ms}ms)`;
+      document.getElementById('replayTable').classList.remove('hidden');
+      document.getElementById('replayBody').innerHTML = (r.cases || []).map(c => `
+        <tr>
+          <td style="font-size:11.5px;color:var(--muted);">${esc(c.session_id.slice(0, 18))}...</td>
+          <td>${esc(c.agent)}</td>
+          <td>${esc(maskRepo(c.repo_name))}</td>
+          <td class="num">${c.code_files_edited}</td>
+          <td class="num">${c.verify_cmds_run}</td>
+          <td style="color:${c.local_verdict === 'incomplete' ? '#fbbf24' : '#4ade80'};font-weight:650;">${esc(c.local_verdict)} (${(c.local_prob*100).toFixed(0)}%)</td>
+          <td style="color:${c.cloud_verdict === 'incomplete' ? '#fbbf24' : '#4ade80'};">${c.cloud_available ? `${esc(c.cloud_verdict)} (${(c.cloud_prob*100).toFixed(0)}%)` : '-'}</td>
+          <td class="num">${c.cloud_available ? c.cloud_latency_ms + 'ms' : '<1ms'}</td>
+          <td>${esc(c.reason || 'Verified')}</td>
+        </tr>
+      `).join('');
+      loadData();
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run Replay Benchmark';
+  }
+});
+
+applyLang();
+loadData();
+</script>
+</body>
+</html>

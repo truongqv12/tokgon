@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="100%" height="100%" role="img" aria-label="Quy trình phối hợp 4 làn giữa người dùng, AI Agent, Tokgon và Clef/Jev">
+  <defs>
+    <linearGradient id="wBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070d19"/>
+      <stop offset="100%" stop-color="#0c1528"/>
+    </linearGradient>
+    <marker id="mCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="mGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e"/>
+    </marker>
+    <marker id="mOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316"/>
+    </marker>
+    <marker id="mAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <style>
+    .f { font-family: 'Segoe UI', Arial, sans-serif; }
+    .m { font-family: Consolas, 'Courier New', monospace; }
+    .trace { stroke-dasharray: 7 6; animation: move 1.3s linear infinite; }
+    @keyframes move { to { stroke-dashoffset: -26; } }
+  </style>
+
+  <rect width="1200" height="540" rx="16" fill="url(#wBg)"/>
+  <rect x="1" y="1" width="1198" height="538" rx="15" fill="none" stroke="#1e3a5f" stroke-width="1.5"/>
+
+  <text x="32" y="36" fill="#f8fafc" font-size="16" font-weight="700" class="f">Quy Trình Phối Hợp Thực Tế Giữa Mô Hình Quyết Định (Clef / Jev) Và Mô Hình Suy Luận Chính</text>
+  <text x="32" y="55" fill="#94a3b8" font-size="11.5" class="f">Clef &amp; Jev xử lý phần sàng lọc và chấm xác suất nhanh; Claude / Antigravity / Codex tập trung suy luận sâu trên dữ liệu sạch</text>
+
+  <rect x="24" y="72" width="1152" height="98" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <rect x="24" y="72" width="176" height="98" rx="10" fill="#132038" stroke="#2563eb"/>
+  <text x="112" y="116" text-anchor="middle" fill="#93c5fd" font-size="12.5" font-weight="700" class="f">1 · NGƯỜI DÙNG</text>
+  <text x="112" y="135" text-anchor="middle" fill="#64748b" font-size="10.8" class="f">Giao việc &amp; Xem số liệu</text>
+
+  <rect x="24" y="182" width="1152" height="104" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <rect x="24" y="182" width="176" height="104" rx="10" fill="#1b1c2e" stroke="#f59e0b"/>
+  <text x="112" y="230" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="700" class="f">2 · MÔ HÌNH CHÍNH</text>
+  <text x="112" y="249" text-anchor="middle" fill="#94a3b8" font-size="10.8" class="m">Claude / AGY / Codex</text>
+
+  <rect x="24" y="298" width="1152" height="104" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <rect x="24" y="298" width="176" height="104" rx="10" fill="#0b262a" stroke="#14b8a6"/>
+  <text x="112" y="346" text-anchor="middle" fill="#5eead4" font-size="12.5" font-weight="700" class="f">3 · TOKGON</text>
+  <text x="112" y="365" text-anchor="middle" fill="#94a3b8" font-size="10.8" class="m">MCP &amp; Kiểm tra cuối lượt</text>
+
+  <rect x="24" y="414" width="1152" height="104" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <rect x="24" y="414" width="176" height="104" rx="10" fill="#1e1814" stroke="#f97316"/>
+  <text x="112" y="462" text-anchor="middle" fill="#fdba74" font-size="12.5" font-weight="700" class="f">4 · CLEF &amp; JEV</text>
+  <text x="112" y="481" text-anchor="middle" fill="#94a3b8" font-size="10.8" class="f">Xoay tua khóa 4 lớp</text>
+
+  <rect x="222" y="93" width="186" height="56" rx="28" fill="#172554" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="315" y="118" text-anchor="middle" fill="#eff6ff" font-size="12" font-weight="700" class="f">1. Gửi Yêu Cầu</text>
+  <text x="315" y="136" text-anchor="middle" fill="#93c5fd" font-size="10.5" class="f">Code / Tài liệu / Dữ liệu</text>
+
+  <rect x="222" y="204" width="186" height="60" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="315" y="230" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700" class="f">2. Kiểm Tra Độ Lớn</text>
+  <text x="315" y="248" text-anchor="middle" fill="#38bdf8" font-size="10.5" class="f">Quy tắc ngắn ~80 token</text>
+
+  <rect x="692" y="204" width="218" height="60" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="801" y="230" text-anchor="middle" fill="#f0fdf4" font-size="12" font-weight="700" class="f">6. Suy Luận Trên Dữ Liệu Gọn</text>
+  <text x="801" y="248" text-anchor="middle" fill="#4ade80" font-size="10.5" class="f">Giữ 92,4% Cache · Không chặn</text>
+
+  <rect x="442" y="320" width="218" height="60" rx="8" fill="#0d2830" stroke="#14b8a6" stroke-width="1.5"/>
+  <text x="551" y="346" text-anchor="middle" fill="#ccfbf1" font-size="12" font-weight="700" class="f">3. Che Khóa + Gom Dòng Lặp</text>
+  <text x="551" y="364" text-anchor="middle" fill="#5eead4" font-size="10.5" class="m">Đóng gói JSON StateObj</text>
+
+  <rect x="442" y="434" width="218" height="64" rx="8" fill="#231915" stroke="#f97316" stroke-width="1.5"/>
+  <text x="551" y="458" text-anchor="middle" fill="#ffedd5" font-size="12" font-weight="700" class="f">4. Chấm Xác Suất Noul / Choice</text>
+  <text x="551" y="475" text-anchor="middle" fill="#fdba74" font-size="10.2" class="m">SQLite 0ms -&gt; Clef $0 -&gt; Jev</text>
+  <text x="551" y="490" text-anchor="middle" fill="#4ade80" font-size="10.2" class="f">Giữ đủ 100% dòng lỗi gốc</text>
+
+  <rect x="692" y="320" width="218" height="60" rx="8" fill="#082f24" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="801" y="346" text-anchor="middle" fill="#dcfce7" font-size="12" font-weight="700" class="f">5. Trả Kết Quả Gọn (-62%..-91%)</text>
+  <text x="801" y="364" text-anchor="middle" fill="#86efac" font-size="10.5" class="f">Không đẩy log thừa vào LLM</text>
+
+  <rect x="944" y="320" width="208" height="60" rx="8" fill="#1f1b13" stroke="#fbbf24" stroke-width="1.4"/>
+  <text x="1048" y="346" text-anchor="middle" fill="#fef3c7" font-size="12" font-weight="700" class="f">7. Đánh Giá Cuối Lượt</text>
+  <text x="1048" y="364" text-anchor="middle" fill="#fbbf24" font-size="10.5" class="f">Ghi nhận ngầm / Nhắc tối đa 1 lần</text>
+
+  <rect x="944" y="93" width="208" height="56" rx="28" fill="#064e3b" stroke="#10b981" stroke-width="1.6"/>
+  <text x="1048" y="118" text-anchor="middle" fill="#ecfdf5" font-size="12" font-weight="700" class="f">8. Kết Quả &amp; Thống Kê</text>
+  <text x="1048" y="136" text-anchor="middle" fill="#6ee7b7" font-size="10.5" class="m">stats · audit · bench · dash</text>
+
+  <path d="M 315 149 L 315 202" fill="none" stroke="#38bdf8" stroke-width="2" class="trace" marker-end="url(#mCyan)"/>
+  <path d="M 408 234 L 690 234" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#mCyan)"/>
+  <text x="549" y="225" text-anchor="middle" fill="#94a3b8" font-size="10.5" class="f">Lệnh ngắn / File đã biết (Đi thẳng 0ms)</text>
+
+  <path d="M 315 264 L 315 350 L 440 350" fill="none" stroke="#14b8a6" stroke-width="2.2" class="trace" marker-end="url(#mCyan)"/>
+  <text x="376" y="341" text-anchor="middle" fill="#5eead4" font-size="10.5" class="f">Log &gt;300 dòng / Kho lạ</text>
+
+  <path d="M 551 380 L 551 432" fill="none" stroke="#f97316" stroke-width="2.2" class="trace" marker-end="url(#mOrange)"/>
+  <path d="M 660 466 L 801 466 L 801 382" fill="none" stroke="#22c55e" stroke-width="2.2" class="trace" marker-end="url(#mGreen)"/>
+  <path d="M 801 320 L 801 266" fill="none" stroke="#22c55e" stroke-width="2.2" class="trace" marker-end="url(#mGreen)"/>
+
+  <path d="M 910 234 L 1048 234 L 1048 318" fill="none" stroke="#fbbf24" stroke-width="2" class="trace" marker-end="url(#mAmber)"/>
+  <path d="M 1048 320 L 1048 151" fill="none" stroke="#22c55e" stroke-width="2" marker-end="url(#mGreen)"/>
+</svg>

@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Tokgon — System-1 Token Diet, Clef/Jev Pool Router & Agent Workflow Auditor",
+    "subtitle": "Zero-Server Static Binary (CGO_ENABLED=0) · Claude Code, Antigravity, Codex, Cursor & OpenCode",
+    "animation": "trace",
+    "views": [
+      {
+        "id": "agents",
+        "title": "1. Multi-Agent Integration",
+        "narrative": "Integrates seamlessly with Claude Code, Google Antigravity, OpenAI Codex CLI, and universal skills via ~80-token policy rules, MCP tools, and non-blocking Stop Audit hooks.",
+        "focus_nodes": ["claude-cli", "antigravity-ide", "codex-cli", "tokgon-core", "sqlite-wal"]
+      },
+      {
+        "id": "smart-rotation",
+        "title": "2. 4-Tier Free-First Clef/Jev Rotation",
+        "narrative": "Checks local SHA-256 SQLite cache in 0ms, scrubs secrets (<12KB), wear-levels across N free Cloudflare Clef accounts (9,000 Neurons/day each = $0), and fails over to TypeSafe Jev or Local Go Rules.",
+        "focus_nodes": ["tokgon-core", "redact-guard", "pool-router", "cf-clef-pool", "typesafe-jev", "local-fallback"]
+      }
+    ]
+  },
+  "boundaries": [
+    { "id": "host-agents", "label": "Workstation / Headless Linux-CentOS Server", "role": "private-network" },
+    { "id": "tokgon-bin", "label": "Tokgon Single Static Binary (0 MB Idle RAM)", "role": "trust-boundary" },
+    { "id": "cloud-pool", "label": "System-1 Decision Pool & GitHub Releases", "role": "cloud" }
+  ],
+  "components": [
+    { "id": "claude-cli", "label": "Claude Code CLI", "role": "frontend", "layer": 0, "boundary": "host-agents" },
+    { "id": "antigravity-ide", "label": "Google Antigravity", "role": "frontend", "layer": 0, "boundary": "host-agents" },
+    { "id": "codex-cli", "label": "Codex CLI / Cursor / OpenCode", "role": "frontend", "layer": 0, "boundary": "host-agents" },
+    { "id": "tokgon-core", "label": "Tokgon MCP & Stop Audit", "role": "gateway", "layer": 1, "boundary": "tokgon-bin" },
+    { "id": "sqlite-wal", "label": "SQLite WAL Cache & Ledger", "role": "cache", "layer": 2, "boundary": "tokgon-bin" },
+    { "id": "audit-bench", "label": "Audit Score & A/B Bench", "role": "database", "layer": 2, "boundary": "tokgon-bin" },
+    { "id": "redact-guard", "label": "Secret Scrub (<12KB)", "role": "auth", "layer": 2, "boundary": "tokgon-bin" },
+    { "id": "pool-router", "label": "Free-First Pool Router", "role": "backend", "layer": 3, "boundary": "tokgon-bin" },
+    { "id": "cf-clef-pool", "label": "Cloudflare Clef Free (1..N)", "role": "external", "layer": 4, "boundary": "cloud-pool" },
+    { "id": "typesafe-jev", "label": "TypeSafe Jev Backup", "role": "external", "layer": 4, "boundary": "cloud-pool" },
+    { "id": "local-fallback", "label": "Deterministic Go (<2ms)", "role": "worker", "layer": 4, "boundary": "tokgon-bin" },
+    { "id": "gh-releases", "label": "GitHub Releases (SHA-256)", "role": "storage", "layer": 3, "boundary": "cloud-pool" }
+  ],
+  "connections": [
+    { "from": "claude-cli", "to": "tokgon-core", "label": "MCP + Stop Audit + JSONL", "kind": "sync" },
+    { "from": "antigravity-ide", "to": "tokgon-core", "label": "MCP + Stop Audit + JSONL", "kind": "sync" },
+    { "from": "codex-cli", "to": "tokgon-core", "label": "MCP + Rollout JSONL", "kind": "sync" },
+    { "from": "tokgon-core", "to": "sqlite-wal", "label": "Tier 0: 0ms Cache Hit", "kind": "sync" },
+    { "from": "sqlite-wal", "to": "audit-bench", "label": "Offline ROI & Recall", "kind": "async" },
+    { "from": "tokgon-core", "to": "redact-guard", "label": "Scrub Keys & Cap Size", "kind": "sync" },
+    { "from": "redact-guard", "to": "pool-router", "label": "Structured JSON State", "kind": "sync" },
+    { "from": "pool-router", "to": "cf-clef-pool", "label": "Tier 1: N x 9k Free ($0)", "kind": "sync" },
+    { "from": "pool-router", "to": "typesafe-jev", "label": "Tier 2: 429 Overflow", "kind": "fallback" },
+    { "from": "pool-router", "to": "local-fallback", "label": "Tier 3: Offline Safe", "kind": "fallback" },
+    { "from": "gh-releases", "to": "tokgon-core", "label": "tokgon update", "kind": "async" }
+  ]
+}

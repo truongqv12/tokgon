@@ -1,0 +1,12 @@
+{
+  "name": "tokgon",
+  "description": "System-1 Token Diet, Multi-Account Clef/Jev Router & AI Agent Workflow Auditor",
+  "version": "1.0.0",
+  "author": {
+    "name": "truongqv12",
+    "url": "https://github.com/truongqv12/tokgon"
+  },
+  "repository": "https://github.com/truongqv12/tokgon",
+  "license": "MIT",
+  "skills": "./skills/"
+}
