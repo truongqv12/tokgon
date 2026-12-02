@@ -25,7 +25,21 @@ var (
 	checklistRegex   = regexp.MustCompile(`(?m)^\s*(?:[-*•]|\d+[.)])\s+\S+`)
 	deferralWordsRe  = regexp.MustCompile(`(?i)\b(todo|fixme|not\s+yet\s+implemented|left\s+for\s+later|deferred\s+for\s+later|remaining\s+items\s+later|skipped\s+for\s+now)\b`)
 	testCommandMatch = regexp.MustCompile(`(?i)\b(go\s+(?:test|build|vet)|npm\s+(?:test|run\s+build|run\s+check)|pnpm\s+(?:test|build|check)|yarn\s+(?:test|build)|vitest|jest|pytest|cargo\s+(?:test|check|build)|tsc\b|dotnet\s+(?:test|build))`)
+	promptXMLBlockRe = regexp.MustCompile(`(?is)<(CONTEXT_SUMMARY|ADDITIONAL_METADATA|USER_SETTINGS_CHANGE|EPHEMERAL_MESSAGE|TASK_NOTIFICATION)\b[^>]*>.*?</(CONTEXT_SUMMARY|ADDITIONAL_METADATA|USER_SETTINGS_CHANGE|EPHEMERAL_MESSAGE|TASK_NOTIFICATION)>`)
 )
+
+func cleanUserPrompt(raw string) string {
+	s := promptXMLBlockRe.ReplaceAllString(raw, "")
+	if idx := strings.LastIndex(s, "<USER_REQUEST>"); idx >= 0 {
+		s = s[idx+len("<USER_REQUEST>"):]
+		if end := strings.Index(s, "</USER_REQUEST>"); end >= 0 {
+			s = s[:end]
+		}
+	}
+	s = strings.ReplaceAll(s, "<USER_REQUEST>", "")
+	s = strings.ReplaceAll(s, "</USER_REQUEST>", "")
+	return strings.TrimSpace(s)
+}
 
 type TurnEvidence struct {
 	Agent             string
@@ -246,7 +260,7 @@ func EvaluateEvidence(ctx context.Context, cfg config.Settings, eng *decision.En
 
 func buildStateObject(ev TurnEvidence) map[string]any {
 	obj := map[string]any{
-		"user_request":         redact.CleanAndTruncate(ev.UserPrompt, 3200),
+		"user_request":         redact.CleanAndTruncate(cleanUserPrompt(ev.UserPrompt), 3200),
 		"edited_code_files":    limitSlice(ev.EditedCodeFiles, 12),
 		"edited_other_files":   limitSlice(ev.EditedOtherFiles, 12),
 		"commands_run":         ev.CommandsRun,

@@ -429,8 +429,8 @@
               <th data-i18n="thSession">Phiên</th>
               <th data-i18n="thTask">Việc làm</th>
               <th data-i18n="thRoute">Chạy qua</th>
-              <th data-i18n="thOutcome">Kết quả</th>
-              <th class="num" data-i18n="thInTok">Token gửi</th>
+              <th data-i18n="thInputCol">📥 Đầu vào</th>
+              <th data-i18n="thOutputCol">📤 Kết quả đầu ra</th>
               <th class="num" data-i18n="thLat">Tốc độ</th>
               <th class="num" data-i18n="thInspectCol">Chi tiết</th>
             </tr>
@@ -442,7 +442,7 @@
       <!-- LIVE SENT / RECEIVED PAYLOAD X-RAY INSPECTOR -->
       <div id="payloadInspectorWrap" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
         <div class="section-title" style="margin-bottom:8px;">
-          <span data-i18n="stPayloadXray">Xem chi tiết: Gửi đi gì ↔ Nhận về gì</span>
+          <span data-i18n="stPayloadXray">Soi trực tiếp lần gọi đang chọn: 📥 Đầu vào ↔ 📤 Kết quả đầu ra</span>
           <span id="pxMetaBadge" class="mono" style="font-size:12px;color:var(--muted);"></span>
         </div>
         <div id="payloadInspectorBody"></div>
@@ -927,28 +927,39 @@ const I18N = {
     msBadgeFmt: 'Tổng {n} lần (100%)',
     thInspectCol: 'Chi tiết',
     btnInspectRow: 'Xem',
-    stPayloadXray: 'Xem chi tiết: Gửi đi gì ↔ Nhận về gì',
-    pxEmpty: 'Chưa có dữ liệu gửi/nhận nào vì chưa có lần gọi thật. Ngay khi Agent gọi Tokgon lần đầu tiên, khung này sẽ tự hiện câu hỏi gửi đi bên trái và điểm % trả về bên phải.',
-    pxSentHdr: '📤 GỬI ĐI (Câu hỏi & dữ liệu gửi lên Model)',
-    pxRecvHdr: '📥 NHẬN VỀ (Điểm % Model chấm & Kết quả sau lọc)',
-    pxCopyReq: 'Chép JSON gửi đi',
-    pxCopyResp: 'Chép JSON nhận về',
-    pxQuestionsLbl: 'Câu hỏi gửi lên để chấm điểm ({n} câu):',
-    pxAnswersLbl: 'Điểm % hoặc lựa chọn trả về ({n} mục):',
-    pxPreviewLbl: 'Nội dung gọn gàng trả về cho Agent:',
-    pxRawJsonLbl: 'Dữ liệu JSON đầy đủ:',
+    stPayloadXray: 'Soi trực tiếp lần gọi đang chọn: 📥 Đầu vào ↔ 📤 Kết quả đầu ra',
+    pxEmpty: 'Chưa có lần gọi nào. Ngay khi Agent gọi Tokgon, khung này sẽ hiện rõ nội dung Đầu vào ở cột trái và Kết quả đầu ra ở cột phải.',
+    pxSentHdr: '📥 ĐẦU VÀO (Nội dung đưa vào xử lý)',
+    pxRecvHdr: '📤 KẾT QUẢ ĐẦU RA (Nội dung trả về)',
+    pxCopyReq: 'Chép Đầu vào',
+    pxCopyResp: 'Chép Đầu ra',
+    pxQuestionsLbl: 'Các mục đưa lên Clef / Jev chấm điểm ({n} mục):',
+    pxAnswersLbl: 'Điểm đánh giá chi tiết từ Model ({n} mục):',
+    pxPreviewLbl: 'Kết quả đầu ra trả về cho Agent:',
+    pxRawJsonLbl: 'Xem dữ liệu JSON gốc (dành cho kỹ thuật)',
     sessPctBar: 'Đã lọc giảm ở phiên này: {comp} · Log dài đã chặn lọc: {inter}% · Tỷ lệ bước dùng Tokgon: {adopt}%',
     sessModelSplitLbl: 'Tỷ lệ dùng các model ở phiên này:',
     btnCloseModal: 'Đóng (Esc)',
-    mdCallTitle: 'Chi tiết lần gọi #{id} · {task}',
-    mdLegacySentNote: 'Lần gọi này được ghi trước bản v1.0.2 nên hệ thống hiển thị bản tóm tắt đã lưu (từ v1.0.2 trở đi lưu trọn vẹn gói JSON).',
-    mdSentMetaLbl: 'Tóm tắt yêu cầu đã gửi đi:',
-    mdRecvMetaLbl: 'Kết quả & điểm số nhận về:',
+    mdCallTitle: 'Đầu vào ↔ Kết quả đầu ra · Lần gọi #{id} ({task})',
+    mdLegacySentNote: 'Lần gọi này được ghi trước bản v1.0.2 nên hệ thống hiển thị bản tóm tắt đã lưu.',
+    mdSentMetaLbl: 'Tóm tắt Đầu vào:',
+    mdRecvMetaLbl: 'Tóm tắt Kết quả đầu ra:',
     mdMemberTitle: 'Chi tiết thành viên: {role}',
     mdMemInspectSub: 'Xem riêng phiên con này',
-    mdMemPromptLbl: 'Nhiệm vụ / Tin nhắn gần nhất:',
-    mdMemNoPrompt: 'Chưa có nội dung tin nhắn lưu trong log.',
-    lblSwarmHint: 'Bấm vào bất kỳ dòng nào để mở cửa sổ xem chi tiết'
+    mdMemPromptLbl: '📥 ĐẦU VÀO (Nhiệm vụ / Đề bài được giao):',
+    mdMemOutputLbl: '📤 KẾT QUẢ ĐẦU RA (Các file đã sửa & Báo cáo hoàn thành):',
+    mdMemNoPrompt: 'Chưa có đề bài lưu trong log.',
+    mdMemNoOutput: 'Đang chạy hoặc chưa có báo cáo tổng kết cuối lượt.',
+    lblSwarmHint: 'Bấm vào bất kỳ dòng nào để mở cửa sổ xem Đầu vào & Đầu ra',
+    thInputCol: '📥 Đầu vào',
+    thOutputCol: '📤 Kết quả đầu ra',
+    sessIOHdr: 'Tóm tắt Phiên đang chọn: 📥 Đề bài đầu vào ↔ 📤 Kết quả đầu ra mới nhất',
+    sessCallsHdr: 'Các lần gọi Tokgon của riêng phiên này ({n} lần — bấm vào để đọc toàn văn Đầu vào / Đầu ra):',
+    gateQ_unfinished: 'Nguy cơ bỏ sót yêu cầu chưa làm xong',
+    gateQ_unverified: 'Nguy cơ sửa code mà chưa chạy build / test',
+    gateQ_error: 'Nguy cơ dừng khi lệnh cuối còn đang báo lỗi',
+    gatePassBanner: '✓ ĐẠT — Đã kiểm tra đủ điều kiện hoàn tất lượt',
+    gateFailBanner: '⚠ CHƯA ĐẠT — Cần làm nốt hoặc chạy kiểm tra lại'
   },
 
   en: {
@@ -1169,9 +1180,20 @@ const I18N = {
     mdRecvMetaLbl: 'Returned verdict & scores:',
     mdMemberTitle: 'Member Detail: {role}',
     mdMemInspectSub: 'Inspect this sub-session',
-    mdMemPromptLbl: 'Assigned task / latest prompt:',
+    mdMemPromptLbl: '📥 INPUT (Assigned task / latest prompt):',
+    mdMemOutputLbl: '📤 OUTPUT (Edited files & completion summary):',
     mdMemNoPrompt: 'No prompt text recorded.',
-    lblSwarmHint: 'Click any row to open full details'
+    mdMemNoOutput: 'In progress or no final stop summary yet.',
+    lblSwarmHint: 'Click any row to open Input & Output details',
+    thInputCol: '📥 Input',
+    thOutputCol: '📤 Output',
+    sessIOHdr: 'Selected Session Summary: 📥 Latest Input ↔ 📤 Latest Output',
+    sessCallsHdr: 'Tokgon Calls in This Session ({n} — click any card to view full Input & Output):',
+    gateQ_unfinished: 'Unfinished requested tasks risk',
+    gateQ_unverified: 'Unverified code edits risk',
+    gateQ_error: 'Stopped on unresolved error risk',
+    gatePassBanner: '✓ PASS — Verified ready to complete turn',
+    gateFailBanner: '⚠ INCOMPLETE — Follow-up or verification needed'
   },
 
   zh: {
@@ -1392,9 +1414,20 @@ const I18N = {
     mdRecvMetaLbl: '返回判定与评分：',
     mdMemberTitle: '成员详情：{role}',
     mdMemInspectSub: '单独查看此子会话',
-    mdMemPromptLbl: '分配任务 / 最近指令：',
+    mdMemPromptLbl: '📥 输入（分配任务 / 最近指令）：',
+    mdMemOutputLbl: '📤 输出（已改文件与完成汇报）：',
     mdMemNoPrompt: '暂无记录的指令文本。',
-    lblSwarmHint: '点击任意行即可弹窗查看详情'
+    mdMemNoOutput: '运行中或暂无最终汇报。',
+    lblSwarmHint: '点击任意行查看输入与输出详情',
+    thInputCol: '📥 输入内容',
+    thOutputCol: '📤 输出结果',
+    sessIOHdr: '当前会话概览：📥 最近输入 ↔ 📤 最近输出',
+    sessCallsHdr: '本会话内的 Tokgon 调用（{n} 次 — 点击查看完整输入与输出）：',
+    gateQ_unfinished: '遗漏未完成任务风险',
+    gateQ_unverified: '改代码未跑测试风险',
+    gateQ_error: '带错停止风险',
+    gatePassBanner: '✓ 通过 — 验证充分可结束本轮',
+    gateFailBanner: '⚠ 未完成 — 需补充执行或验证'
   }
 };
 
@@ -1613,6 +1646,11 @@ document.getElementById('inspectedContainer').addEventListener('click', e => {
     copyTestCmd(copyBtn.getAttribute('data-copy-rawid'), copyBtn.getAttribute('data-copy-repo') || '', copyBtn);
     return;
   }
+  const logCard = e.target.closest('[data-open-logid]');
+  if (logCard) {
+    inspectLogPayload(Number(logCard.getAttribute('data-open-logid')), true);
+    return;
+  }
   const memEl = e.target.closest('[data-member-idx]');
   if (memEl) {
     openMemberModal(Number(memEl.getAttribute('data-member-idx')));
@@ -1800,6 +1838,9 @@ function openMemberModal(idx) {
   const promptTxt = document.getElementById('anonChk').checked
     ? t('hiddenPrompt')
     : (m.full_prompt || m.last_prompt || t('mdMemNoPrompt'));
+  const outputTxt = document.getElementById('anonChk').checked
+    ? t('hiddenPrompt')
+    : (m.stop_summary || t('mdMemNoOutput'));
 
   const body = `
     <div class="sub-kpi-grid" style="margin-bottom:14px;">
@@ -1824,9 +1865,15 @@ function openMemberModal(idx) {
         <div class="kpi-sub">${m.large_outputs || 0} log (${fmtNum(m.large_output_tokens || 0)}) · ${m.duplicate_file_reads || 0}/${m.rework_edits || 0}</div>
       </div>
     </div>
-    <div style="margin-bottom:14px;">
-      <div style="font-size:12.5px;font-weight:700;color:#93c5fd;margin-bottom:6px;">${esc(t('mdMemPromptLbl'))}</div>
-      <pre class="payload-pre" style="max-height:220px;color:#e2e8f0;">${esc(promptTxt)}</pre>
+    <div class="payload-grid" style="margin-top:0;margin-bottom:14px;">
+      <div class="payload-pane">
+        <b style="font-size:12.5px;color:#38bdf8;">${esc(t('mdMemPromptLbl'))}</b>
+        <pre class="payload-pre" style="max-height:260px;color:#e2e8f0;">${esc(promptTxt)}</pre>
+      </div>
+      <div class="payload-pane">
+        <b style="font-size:12.5px;color:#4ade80;">${esc(t('mdMemOutputLbl'))}</b>
+        <pre class="payload-pre" style="max-height:260px;color:#e2e8f0;">${esc(outputTxt)}</pre>
+      </div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
       <span class="mono" style="font-size:12px;color:var(--muted);">ID: ${esc(m.session_id)} · Model: ${esc(m.model || '-')} · ~$${(m.est_api_cost_usd || 0).toFixed(2)}</span>
@@ -2007,6 +2054,63 @@ function renderInspector(data) {
         }))}</div>
       </div>
     </div>
+
+    ${(() => {
+      const sCalls = ins.recent_calls || [];
+      const rootIn = document.getElementById('anonChk').checked ? t('hiddenPrompt') : (ins.root_prompt || t('mdMemNoPrompt'));
+      const rootOut = document.getElementById('anonChk').checked ? t('hiddenPrompt') : (ins.root_output || t('mdMemNoOutput'));
+      const sessIOBox = `
+        <div style="margin-bottom:14px;background:#070d1a;border:1px solid #1d2f4d;border-radius:11px;padding:12px 14px;">
+          <div style="font-size:12.5px;font-weight:750;color:#e2e8f0;margin-bottom:9px;">${esc(t('sessIOHdr'))}</div>
+          <div class="payload-grid" style="margin-top:0;gap:11px;">
+            <div class="payload-pane" style="padding:10px 12px;">
+              <b style="font-size:12px;color:#38bdf8;">${esc(t('mdMemPromptLbl'))}</b>
+              <pre class="payload-pre" style="max-height:110px;color:#e2e8f0;margin:0;">${esc(rootIn)}</pre>
+            </div>
+            <div class="payload-pane" style="padding:10px 12px;">
+              <b style="font-size:12px;color:#4ade80;">${esc(t('mdMemOutputLbl'))}</b>
+              <pre class="payload-pre" style="max-height:110px;color:#e2e8f0;margin:0;">${esc(rootOut)}</pre>
+            </div>
+          </div>
+        </div>
+      `;
+      if (sCalls.length === 0) return sessIOBox;
+      const callCards = sCalls.slice(0, 6).map(c => {
+        const inPrev = c.input_preview || c.question_summary || '-';
+        const outPrev = c.output_preview || c.human_summary || c.answer_summary || '-';
+        const savBadge = c.tokens_saved > 0 ? `<span class="pill pill-ready">-${fmtNum(c.tokens_saved)} tok</span>` : '';
+        return `
+          <div data-open-logid="${c.id}" style="cursor:pointer;background:#091326;border:1px solid #243b61;border-radius:10px;padding:10px 13px;transition:0.12s;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px;">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px;">
+                <b class="mono" style="color:#38bdf8;">#${c.id}</b>
+                <span class="mono" style="color:var(--muted);">${esc(fmtLocalTime(c.created_at))}</span>
+                <b style="color:#f8fafc;">${esc(humanTaskName(c.caller))}</b>
+                <span class="pill pill-clef">${esc(c.endpoint_name ? c.endpoint_name : c.provider)}</span>
+                ${savBadge}
+              </div>
+              <button type="button" class="btn-sm" data-open-logid="${c.id}">🔍 ${esc(t('btnInspectRow'))}</button>
+            </div>
+            <div class="payload-grid" style="margin-top:0;gap:10px;">
+              <div style="background:#050914;border:1px solid #182946;border-radius:8px;padding:8px 10px;font-size:12.5px;">
+                <span style="color:#38bdf8;font-weight:750;">${esc(t('thInputCol'))}:</span>
+                <span style="color:#e2e8f0;margin-left:4px;">${esc(inPrev)}</span>
+              </div>
+              <div style="background:#050914;border:1px solid #183a2c;border-radius:8px;padding:8px 10px;font-size:12.5px;">
+                <span style="color:#4ade80;font-weight:750;">${esc(t('thOutputCol'))}:</span>
+                <span style="color:#e2e8f0;margin-left:4px;">${esc(outPrev)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      return sessIOBox + `
+        <div style="margin-bottom:14px;">
+          <div style="font-size:12.5px;font-weight:750;color:#2dd4bf;margin-bottom:8px;">${esc(t('sessCallsHdr', { n: sCalls.length }))}</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">${callCards}</div>
+        </div>
+      `;
+    })()}
 
     <div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px;">
@@ -2296,57 +2400,188 @@ function parseLegacyAnswerItems(answerSummary) {
   return out;
 }
 
+function stripPromptXmlClient(raw) {
+  let s = String(raw || '').replace(/<(CONTEXT_SUMMARY|ADDITIONAL_METADATA|USER_SETTINGS_CHANGE|EPHEMERAL_MESSAGE|TASK_NOTIFICATION)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  const idx = s.lastIndexOf('<USER_REQUEST>');
+  if (idx >= 0) {
+    s = s.slice(idx + '<USER_REQUEST>'.length);
+    const end = s.indexOf('</USER_REQUEST>');
+    if (end >= 0) s = s.slice(0, end);
+  }
+  return s.replace(/<\/?USER_REQUEST>/gi, '').trim();
+}
+
+function humanAnswerKeyLabel(caller, key, reqObj) {
+  if (caller === 'stop_gate') {
+    if (key === 'unfinished_tasks') return t('gateQ_unfinished');
+    if (key === 'unverified_code_edits') return t('gateQ_unverified');
+    if (key === 'stopped_on_error') return t('gateQ_error');
+  }
+  if (caller === 'rank_context' && reqObj && reqObj.sent_to_model && reqObj.sent_to_model.state_obj && reqObj.sent_to_model.state_obj.files) {
+    const fObj = reqObj.sent_to_model.state_obj.files[key];
+    if (fObj && fObj.path) return fObj.path;
+  }
+  if (caller === 'filter_log' && reqObj && reqObj.sent_to_model && reqObj.sent_to_model.state_obj && reqObj.sent_to_model.state_obj.chunks) {
+    const cObj = reqObj.sent_to_model.state_obj.chunks[key];
+    if (cObj && cObj.lines) return `${key} (lines ${cObj.lines})`;
+  }
+  return key;
+}
+
 function buildPayloadDetailHTML(rec, prefix) {
   let reqObj = null, respObj = null;
   try { if (rec.request_payload) reqObj = JSON.parse(rec.request_payload); } catch (_) {}
   try { if (rec.response_payload) respObj = JSON.parse(rec.response_payload); } catch (_) {}
 
-  const hasFullJSON = Boolean(rec.request_payload || rec.response_payload);
+  const stateObj = reqObj && reqObj.sent_to_model && reqObj.sent_to_model.state_obj
+    ? reqObj.sent_to_model.state_obj
+    : (reqObj && reqObj.state_obj ? reqObj.state_obj : null);
 
-  // Extract questions sent
-  let questionsMap = null;
-  if (reqObj) {
-    if (reqObj.questions) questionsMap = reqObj.questions;
-    else if (reqObj.sent_to_model && reqObj.sent_to_model.questions) questionsMap = reqObj.sent_to_model.questions;
-  }
-  const qKeys = questionsMap ? Object.keys(questionsMap) : [];
-  let questionsHTML = '';
-  if (qKeys.length > 0) {
-    questionsHTML = `
-      <div>
-        <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:6px;">${esc(t('pxQuestionsLbl', { n: qKeys.length }))}</div>
-        <div class="prob-list">
-          ${qKeys.map(k => {
-            const q = questionsMap[k] || {};
-            return `
-              <div class="prob-item">
-                <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px;">
-                  <b class="mono" style="color:#38bdf8;">${esc(k)}</b>
-                  <span class="pill pill-local">${esc((q.type || 'noul').toUpperCase())}</span>
+  // =========================================================================
+  // 1. HUMAN-READABLE LEFT COLUMN (ĐẦU VÀO)
+  // =========================================================================
+  let humanInputHTML = '';
+  if (rec.caller === 'rank_context' && reqObj) {
+    const q = reqObj.query || (stateObj && stateObj.task_query) || '-';
+    const repo = reqObj.repo_root || '-';
+    const cands = reqObj.total_candidates || 0;
+    const cmd = reqObj.command || '';
+    const filesMap = stateObj && stateObj.files ? stateObj.files : null;
+    const fKeys = filesMap ? Object.keys(filesMap) : [];
+    humanInputHTML = `
+      <div class="prob-item" style="display:flex;flex-direction:column;gap:6px;font-size:13px;">
+        <div><span style="color:var(--muted);">Từ khóa tìm kiếm:</span> <b style="color:#38bdf8;font-size:14px;">"${esc(q)}"</b></div>
+        <div><span style="color:var(--muted);">Thư mục dự án:</span> <span class="mono">${esc(repo)}</span> ${cands > 0 ? `<span class="pill pill-local">Quét ${cands} file gốc</span>` : ''}</div>
+        ${cmd ? `<div class="mono" style="font-size:11.5px;color:#94a3b8;background:#04070f;padding:6px 8px;border-radius:6px;">$ ${esc(cmd)}</div>` : ''}
+      </div>
+      ${fKeys.length > 0 ? `
+        <div>
+          <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:6px;">Các đoạn code ứng viên đưa lên Clef/Jev chấm (${fKeys.length} file):</div>
+          <div class="prob-list" style="max-height:220px;">
+            ${fKeys.map(k => {
+              const f = filesMap[k] || {};
+              return `
+                <div class="prob-item">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+                    <b class="mono" style="color:#38bdf8;">${esc(f.path || k)}</b>
+                    <span class="mono" style="color:var(--muted);">${fmtNum(f.file_bytes || 0)} B</span>
+                  </div>
+                  ${f.sample_lines ? `<pre class="payload-pre" style="max-height:95px;margin:0;padding:6px 8px;font-size:11px;">${esc(f.sample_lines)}</pre>` : ''}
                 </div>
-                <div style="font-size:12px;color:#e2e8f0;">${esc(q.instructions || '')}</div>
-              </div>
-            `;
-          }).join('')}
+              `;
+            }).join('')}
+          </div>
         </div>
-      </div>
+      ` : ''}
     `;
-  } else if (!hasFullJSON) {
-    questionsHTML = `
-      <div>
-        <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:6px;">${esc(t('mdSentMetaLbl'))}</div>
-        <div class="prob-item" style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;">
-          <div><span style="color:var(--muted);">${esc(t('thTask'))}:</span> <b>${esc(humanTaskName(rec.caller))}</b></div>
-          <div><span style="color:var(--muted);">Schema:</span> <b class="mono" style="color:#38bdf8;">${esc(rec.question_summary || '-')}</b></div>
-          <div><span style="color:var(--muted);">${esc(t('thInTok'))}:</span> <b class="mono">${fmtNum(rec.input_tokens || 0)} tok</b> (${(rec.neurons_used || 0).toFixed(1)} Neurons)</div>
-          ${rec.human_summary ? `<div><span style="color:var(--muted);">Summary:</span> ${esc(rec.human_summary)}</div>` : ''}
+  } else if (rec.caller === 'filter_log' && reqObj) {
+    const src = reqObj.source || 'stdin';
+    const q = reqObj.query || '';
+    const rawL = reqObj.raw_lines || 0;
+    const rawPrev = reqObj.raw_preview || '';
+    const chunksMap = stateObj && stateObj.chunks ? stateObj.chunks : null;
+    const cKeys = chunksMap ? Object.keys(chunksMap) : [];
+    const chunksText = cKeys.map(k => `=== ${k} (dòng ${chunksMap[k].lines || ''}) ===\n${chunksMap[k].content || ''}`).join('\n\n');
+    humanInputHTML = `
+      <div class="prob-item" style="display:flex;flex-direction:column;gap:5px;font-size:13px;">
+        <div><span style="color:var(--muted);">Nguồn log gốc:</span> <b class="mono" style="color:#38bdf8;">${esc(src)}</b> ${rawL > 0 ? `<span class="pill pill-local">${rawL} dòng (${fmtNum(rec.raw_tokens || 0)} tok)</span>` : ''}</div>
+        ${q ? `<div><span style="color:var(--muted);">Từ khóa lọc lỗi:</span> <b>"${esc(q)}"</b></div>` : ''}
+      </div>
+      ${(rawPrev || chunksText) ? `
+        <div>
+          <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:5px;">Nội dung log gốc đưa vào (trước khi lọc):</div>
+          <pre class="payload-pre" style="max-height:260px;color:#e2e8f0;">${esc(rawPrev || chunksText)}</pre>
         </div>
-        <div style="font-size:11.5px;color:#fbbf24;margin-top:8px;">${esc(t('mdLegacySentNote'))}</div>
+      ` : ''}
+    `;
+  } else if (rec.caller === 'stop_gate' && stateObj) {
+    const uReq = stripPromptXmlClient(stateObj.user_request || '');
+    const edFiles = Array.isArray(stateObj.edited_code_files) ? stateObj.edited_code_files : [];
+    const verRuns = stateObj.verify_commands_run || 0;
+    const cmdRuns = stateObj.commands_run || 0;
+    const aRep = stateObj.assistant_reply || '';
+    const lastErr = stateObj.last_command_error || '';
+    humanInputHTML = `
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:4px;">1. Yêu cầu gốc của anh:</div>
+        <pre class="payload-pre" style="max-height:110px;color:#f8fafc;margin:0;">${esc(uReq || '-')}</pre>
+      </div>
+      <div class="prob-item" style="font-size:12.5px;display:flex;flex-direction:column;gap:6px;">
+        <div>
+          <span style="color:var(--muted);">2. File code đã sửa (${edFiles.length}) &amp; Lệnh test:</span>
+          <b style="color:#38bdf8;margin-left:4px;">${verRuns} lệnh test / ${cmdRuns} lệnh terminal</b>
+        </div>
+        ${edFiles.length > 0 ? `<div style="display:flex;gap:5px;flex-wrap:wrap;">${edFiles.map(f => `<span class="pill pill-local mono">${esc(f)}</span>`).join('')}</div>` : ''}
+        ${lastErr ? `<div style="color:#fca5a5;">Lỗi lệnh gần nhất: <span class="mono">${esc(lastErr)}</span></div>` : ''}
+      </div>
+      ${aRep ? `
+        <div>
+          <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:4px;">3. Câu trả lời cuối của Agent đem đi kiểm tra:</div>
+          <pre class="payload-pre" style="max-height:165px;color:#cbd5e1;margin:0;">${esc(aRep)}</pre>
+        </div>
+      ` : ''}
+    `;
+  } else {
+    const plainIn = rec.input_preview || (reqObj && reqObj.state) || rec.question_summary || '-';
+    humanInputHTML = `
+      <div class="prob-item" style="font-size:13px;display:flex;flex-direction:column;gap:6px;">
+        <div><span style="color:var(--muted);">${esc(t('thTask'))}:</span> <b>${esc(humanTaskName(rec.caller))}</b> · <span class="mono">${fmtNum(rec.input_tokens || 0)} tok</span></div>
+        <pre class="payload-pre" style="max-height:220px;color:#e2e8f0;margin:0;">${esc(plainIn)}</pre>
       </div>
     `;
   }
 
-  // Extract model answers received
+  // =========================================================================
+  // 2. HUMAN-READABLE RIGHT COLUMN (KẾT QUẢ ĐẦU RA)
+  // =========================================================================
+  let primaryOutputHTML = '';
+  if (rec.caller === 'rank_context') {
+    const fullText = respObj && respObj.filtered_output ? respObj.filtered_output : '';
+    const rankedFiles = respObj && respObj.ranking_result && Array.isArray(respObj.ranking_result.ranked_files)
+      ? respObj.ranking_result.ranked_files : [];
+    const listText = rankedFiles.length > 0
+      ? rankedFiles.map((f, idx) =>
+          `${idx + 1}. ${f.path} (điểm=${(f.score || 0).toFixed(1)}${f.semantic_prob ? `, độ khớp=${(f.semantic_prob * 100).toFixed(0)}%` : ''}, ${fmtNum(f.file_bytes || 0)} B)`
+        ).join('\n')
+      : '';
+    if (fullText || listText) {
+      primaryOutputHTML = `
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <b style="font-size:12.5px;color:#86efac;">Danh sách file được chọn trả về cho Agent:</b>
+            ${rec.tokens_saved > 0 ? `<span class="pill pill-ready">Tránh đọc thừa ${fmtNum(rec.tokens_saved)} tok</span>` : ''}
+          </div>
+          <pre class="payload-pre" style="max-height:260px;color:#f8fafc;">${esc(fullText || listText)}</pre>
+        </div>
+      `;
+    }
+  } else if (rec.caller === 'filter_log') {
+    const filtPrev = respObj && respObj.compression_result && respObj.compression_result.filtered_preview
+      ? respObj.compression_result.filtered_preview
+      : (respObj && respObj.filtered_output ? respObj.filtered_output : '');
+    if (filtPrev) {
+      primaryOutputHTML = `
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <b style="font-size:12.5px;color:#86efac;">Đoạn log gọn gàng trả về cho Agent (sau khi lọc):</b>
+            ${rec.tokens_saved > 0 ? `<span class="pill pill-ready">Giảm ${fmtNum(rec.tokens_saved)} tok</span>` : ''}
+          </div>
+          <pre class="payload-pre" style="max-height:260px;color:#f8fafc;">${esc(filtPrev)}</pre>
+        </div>
+      `;
+    }
+  } else if (rec.caller === 'stop_gate') {
+    const gv = (respObj && respObj.gate_verdict) || {};
+    const isPass = String(gv.verdict || rec.answer_summary || 'pass').toLowerCase() !== 'incomplete';
+    primaryOutputHTML = `
+      <div style="padding:10px 13px;border-radius:9px;background:${isPass ? 'rgba(34,197,94,0.14)' : 'rgba(245,158,11,0.15)'};border:1px solid ${isPass ? 'rgba(34,197,94,0.42)' : 'rgba(245,158,11,0.45)'};">
+        <div style="font-weight:800;font-size:13.5px;color:${isPass ? '#4ade80' : '#fbbf24'};">${esc(isPass ? t('gatePassBanner') : t('gateFailBanner'))}</div>
+        ${gv.reason ? `<div style="font-size:12.5px;color:#e2e8f0;margin-top:4px;">${esc(gv.reason)}</div>` : ''}
+      </div>
+    `;
+  }
+
+  // Model probability bars (translated into human labels!)
   const answersMap = respObj && respObj.model_answers ? respObj.model_answers : null;
   const aKeys = answersMap ? Object.keys(answersMap) : [];
   let answersHTML = '';
@@ -2354,9 +2589,11 @@ function buildPayloadDetailHTML(rec, prefix) {
     answersHTML = `
       <div>
         <div style="font-size:12px;font-weight:700;color:#c4b5fd;margin-bottom:6px;">${esc(t('pxAnswersLbl', { n: aKeys.length }))}</div>
-        <div class="prob-list">
+        <div class="prob-list" style="max-height:195px;">
           ${aKeys.map(k => {
             const a = answersMap[k] || {};
+            const friendlyKey = humanAnswerKeyLabel(rec.caller, k, reqObj);
+            const isRiskMetric = rec.caller === 'stop_gate';
             let valText = '';
             let barPct = 0;
             if (a.choice) {
@@ -2364,17 +2601,19 @@ function buildPayloadDetailHTML(rec, prefix) {
               valText = `${a.choice} (${barPct}%)`;
             } else if (typeof a.score === 'number' && a.score > 0) {
               barPct = Math.min(100, Math.round(a.score * 10));
-              valText = `score=${a.score.toFixed(2)}`;
+              valText = `${a.score.toFixed(2)}`;
             } else {
               barPct = Math.round((a.prob || 0) * 1000) / 10;
-              valText = `${barPct.toFixed(1)}% (prob=${(a.prob || 0).toFixed(3)})`;
+              valText = `${barPct.toFixed(1)}%`;
             }
-            const barCol = barPct >= 65 ? '#22c55e' : (barPct >= 30 ? '#f59e0b' : '#64748b');
+            const barCol = isRiskMetric
+              ? (barPct >= 65 ? '#ef4444' : (barPct >= 35 ? '#f59e0b' : '#22c55e'))
+              : (barPct >= 60 ? '#22c55e' : (barPct >= 25 ? '#38bdf8' : '#64748b'));
             return `
               <div class="prob-item">
-                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
-                  <b class="mono" style="color:#e2e8f0;">${esc(k)}</b>
-                  <b class="mono" style="color:${barCol};">${esc(valText)}</b>
+                <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:4px;">
+                  <span style="color:#e2e8f0;font-weight:650;">${esc(friendlyKey)}</span>
+                  <b class="mono" style="color:${barCol};white-space:nowrap;">${esc(valText)}</b>
                 </div>
                 <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.max(3, barPct)}%;background:${barCol};"></div></div>
               </div>
@@ -2383,62 +2622,37 @@ function buildPayloadDetailHTML(rec, prefix) {
         </div>
       </div>
     `;
-  } else if (!hasFullJSON) {
+  } else if (!primaryOutputHTML) {
     const legacyItems = parseLegacyAnswerItems(rec.answer_summary || '');
     answersHTML = `
-      <div>
-        <div style="font-size:12px;font-weight:700;color:#c4b5fd;margin-bottom:6px;">${esc(t('mdRecvMetaLbl'))}</div>
-        <div class="prob-item" style="margin-bottom:8px;font-size:12.5px;">
-          <b class="mono" style="color:#4ade80;">${esc(rec.answer_summary || rec.status || 'OK')}</b>
-        </div>
-        ${legacyItems.length > 0 ? `
-          <div class="prob-list">
-            ${legacyItems.map(a => {
-              const barPct = a.choice ? 100 : Math.round((a.prob || 0) * 1000) / 10;
-              const valText = a.choice ? a.choice : `${barPct.toFixed(1)}% (prob=${(a.prob || 0).toFixed(2)})`;
-              const barCol = barPct >= 65 ? '#22c55e' : (barPct >= 25 ? '#f59e0b' : '#64748b');
-              return `
-                <div class="prob-item">
-                  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
-                    <b class="mono" style="color:#e2e8f0;">${esc(a.key)}</b>
-                    <b class="mono" style="color:${barCol};">${esc(valText)}</b>
-                  </div>
-                  <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.max(4, barPct)}%;background:${barCol};"></div></div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        ` : ''}
+      <div class="prob-item" style="font-size:13px;">
+        <b style="color:#4ade80;">${esc(rec.output_preview || rec.human_summary || rec.answer_summary || 'OK')}</b>
       </div>
+      ${legacyItems.length > 0 ? `
+        <div class="prob-list">
+          ${legacyItems.map(a => {
+            const barPct = a.choice ? 100 : Math.round((a.prob || 0) * 1000) / 10;
+            const valText = a.choice ? a.choice : `${barPct.toFixed(1)}%`;
+            return `
+              <div class="prob-item">
+                <div style="display:flex;justify-content:space-between;font-size:12px;">
+                  <span class="mono">${esc(a.key)}</span><b class="mono" style="color:#38bdf8;">${esc(valText)}</b>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : ''}
     `;
   }
 
-  let previewText = '';
-  if (respObj && respObj.compression_result && respObj.compression_result.filtered_preview) {
-    previewText = respObj.compression_result.filtered_preview;
-  } else if (respObj && respObj.ranking_result && Array.isArray(respObj.ranking_result.ranked_files)) {
-    previewText = respObj.ranking_result.ranked_files.map((f, idx) =>
-      `${idx + 1}. ${f.path} (score=${(f.score || 0).toFixed(1)}${f.semantic_prob ? `, prob=${(f.semantic_prob * 100).toFixed(1)}%` : ''}, ${f.file_bytes} B)`
-    ).join('\n');
-  } else if (respObj && respObj.gate_verdict) {
-    previewText = JSON.stringify(respObj.gate_verdict, null, 2);
-  }
-
   const fallbackReqJSON = JSON.stringify({
-    id: rec.id,
-    caller: rec.caller,
-    session_id: rec.session_id || null,
-    question_schema: rec.question_summary,
-    input_tokens: rec.input_tokens,
-    routed_to: rec.endpoint_name ? `${rec.model} [${rec.endpoint_name}]` : rec.provider
+    id: rec.id, caller: rec.caller, session_id: rec.session_id || null,
+    input_preview: rec.input_preview || rec.question_summary, input_tokens: rec.input_tokens
   }, null, 2);
   const fallbackRespJSON = JSON.stringify({
-    status: rec.status,
-    provider: rec.provider,
-    latency_ms: rec.latency_ms,
-    cache_hit: rec.cache_hit,
-    answer_summary: rec.answer_summary,
-    tokens_saved: rec.tokens_saved
+    status: rec.status, provider: rec.provider, latency_ms: rec.latency_ms,
+    output_preview: rec.output_preview || rec.answer_summary, tokens_saved: rec.tokens_saved
   }, null, 2);
 
   const reqRaw = rec.request_payload || fallbackReqJSON;
@@ -2448,32 +2662,27 @@ function buildPayloadDetailHTML(rec, prefix) {
     <div class="payload-grid" style="margin-top:0;">
       <div class="payload-pane">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <b style="color:#38bdf8;font-size:13px;">${esc(t('pxSentHdr'))}</b>
+          <b style="color:#38bdf8;font-size:13.5px;">${esc(t('pxSentHdr'))}</b>
           <button type="button" class="btn-sm" id="${prefix}CopyReqBtn">${esc(t('pxCopyReq'))}</button>
         </div>
-        ${questionsHTML}
-        <div>
-          <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px;">${esc(t('pxRawJsonLbl'))}</div>
-          <pre class="payload-pre">${esc(reqRaw)}</pre>
-        </div>
+        ${humanInputHTML}
+        <details style="margin-top:4px;">
+          <summary style="cursor:pointer;font-size:11.5px;color:var(--muted);user-select:none;">${esc(t('pxRawJsonLbl'))}</summary>
+          <pre class="payload-pre" style="margin-top:6px;">${esc(reqRaw)}</pre>
+        </details>
       </div>
 
       <div class="payload-pane">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <b style="color:#4ade80;font-size:13px;">${esc(t('pxRecvHdr'))}</b>
+          <b style="color:#4ade80;font-size:13.5px;">${esc(t('pxRecvHdr'))}</b>
           <button type="button" class="btn-sm" id="${prefix}CopyRespBtn">${esc(t('pxCopyResp'))}</button>
         </div>
+        ${primaryOutputHTML}
         ${answersHTML}
-        ${previewText ? `
-          <div>
-            <div style="font-size:11.5px;color:#86efac;font-weight:700;margin-bottom:4px;">${esc(t('pxPreviewLbl'))}</div>
-            <pre class="payload-pre" style="max-height:160px;color:#e2e8f0;">${esc(previewText)}</pre>
-          </div>
-        ` : ''}
-        <div>
-          <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px;">${esc(t('pxRawJsonLbl'))}</div>
-          <pre class="payload-pre">${esc(respRaw)}</pre>
-        </div>
+        <details style="margin-top:4px;">
+          <summary style="cursor:pointer;font-size:11.5px;color:var(--muted);user-select:none;">${esc(t('pxRawJsonLbl'))}</summary>
+          <pre class="payload-pre" style="margin-top:6px;">${esc(respRaw)}</pre>
+        </details>
       </div>
     </div>
   `;
@@ -2526,7 +2735,8 @@ function renderDecisionLogs(data) {
       ? `<span class="link-btn mono" data-stop-sid="${esc(rawSid)}" style="white-space:nowrap;">${esc(rawSid.slice(0, 8))}</span>`
       : `<span style="color:var(--muted);">—</span>`;
 
-    const summary = l.human_summary || (l.question_summary ? `${l.question_summary} → ${l.answer_summary}` : l.answer_summary);
+    const inText = l.input_preview || l.question_summary || '-';
+    const outText = l.output_preview || l.human_summary || l.answer_summary || '-';
     const savedChip = l.tokens_saved > 0
       ? `<span class="pill pill-ready" style="margin-left:6px;">-${fmtNum(l.tokens_saved)} tok</span>`
       : '';
@@ -2537,11 +2747,11 @@ function renderDecisionLogs(data) {
         <td class="mono" style="color:var(--muted);white-space:nowrap;">${esc(fmtLocalTime(l.created_at))}</td>
         <td style="white-space:nowrap;">${sessCell}</td>
         <td style="font-weight:650;color:#e2e8f0;white-space:nowrap;">${esc(humanTaskName(l.caller))}</td>
-        <td><span class="pill ${routePill}">${esc(routeLabel)}</span></td>
-        <td style="color:#cbd5e1;">${esc(summary || '-')}${savedChip}</td>
-        <td class="num mono">${l.cache_hit ? '0' : fmtNum(l.input_tokens || 0)}</td>
-        <td class="num mono" style="font-weight:750;color:${l.cache_hit ? '#2dd4bf' : '#4ade80'};">${l.cache_hit ? '0ms' : l.latency_ms + 'ms'}</td>
-        <td class="num"><button type="button" class="btn-sm" data-logid="${l.id}">🔍 ${esc(t('btnInspectRow'))}</button></td>
+        <td style="white-space:nowrap;"><span class="pill ${routePill}">${esc(routeLabel)}</span></td>
+        <td style="color:#cbd5e1;max-width:320px;">${esc(inText)}</td>
+        <td style="color:#e2e8f0;max-width:340px;">${esc(outText)}${savedChip}</td>
+        <td class="num mono" style="font-weight:750;color:${l.cache_hit ? '#2dd4bf' : '#4ade80'};white-space:nowrap;">${l.cache_hit ? '0ms' : l.latency_ms + 'ms'}</td>
+        <td class="num" style="white-space:nowrap;"><button type="button" class="btn-sm" data-logid="${l.id}">🔍 ${esc(t('btnInspectRow'))}</button></td>
       </tr>
     `;
   }).join('') || `<tr><td colspan="8" style="color:var(--muted);padding:18px;">${esc(t('emptyLogs'))}</td></tr>`);

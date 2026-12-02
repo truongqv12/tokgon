@@ -76,6 +76,7 @@ func SyncAll(st *store.Store, force bool) (SyncSummary, error) {
 
 	// 2. Scan Antigravity (~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl)
 	var agyLinks []store.SubagentLink
+	var agyTokgonEvents []store.TranscriptTokgonEvent
 	agyBrain := filepath.Join(home, ".gemini", "antigravity", "brain")
 	if entries, err := os.ReadDir(agyBrain); err == nil {
 		for _, ent := range entries {
@@ -94,9 +95,12 @@ func SyncAll(st *store.Store, force bool) (SyncSummary, error) {
 			if !force && !st.NeedsSync(tPath, fi.ModTime().Unix(), fi.Size()) {
 				continue
 			}
-			rec, ok := ParseAntigravitySession(ent.Name(), tPath, fi)
+			rec, evs, ok := ParseAntigravitySessionWithEvents(ent.Name(), tPath, fi)
 			if ok {
 				pending = append(pending, rec)
+				if len(evs) > 0 {
+					agyTokgonEvents = append(agyTokgonEvents, evs...)
+				}
 				sum.AntigravityUpdated++
 				if len(pending) >= 100 {
 					_ = flush()
@@ -143,6 +147,9 @@ func SyncAll(st *store.Store, force bool) (SyncSummary, error) {
 		_ = st.ApplySubagentLinks(agyLinks)
 	}
 	_ = st.BackfillUnlinkedDecisionLogs()
+	if len(agyTokgonEvents) > 0 {
+		_ = st.BackfillTranscriptTokgonEvents(agyTokgonEvents)
+	}
 	sum.ElapsedMs = time.Since(start).Milliseconds()
 	return sum, nil
 }

@@ -35,6 +35,11 @@ type agyStep struct {
 }
 
 func ParseAntigravitySession(convID, path string, fi os.FileInfo) (store.SessionRecord, bool) {
+	rec, _, ok := ParseAntigravitySessionWithEvents(convID, path, fi)
+	return rec, ok
+}
+
+func ParseAntigravitySessionWithEvents(convID, path string, fi os.FileInfo) (store.SessionRecord, []store.TranscriptTokgonEvent, bool) {
 	rec := store.SessionRecord{
 		SessionID:     "agy:" + convID,
 		Agent:         "antigravity",
@@ -51,6 +56,9 @@ func ParseAntigravitySession(convID, path string, fi os.FileInfo) (store.Session
 	var editedFilesList []string
 	var firstTS, lastTS time.Time
 	var lastAssistantText string
+	var swarmAssignPrompt string
+	var lastPendingTokgonCmd string
+	var tokgonEvents []store.TranscriptTokgonEvent
 
 	votePath := func(candidate string) {
 		rp, rn := normalizeRepo(candidate)
@@ -77,6 +85,16 @@ func ParseAntigravitySession(convID, path string, fi os.FileInfo) (store.Session
 		}
 
 		switch st.Type {
+		case "SYSTEM_MESSAGE":
+			if swarmAssignPrompt == "" && len(st.Content) > 0 {
+				var sysTxt string
+				if json.Unmarshal(st.Content, &sysTxt) == nil {
+					if brief := extractSwarmAssignmentBrief(sysTxt); brief != "" {
+						swarmAssignPrompt = redact.CleanAndTruncate(brief, 1200)
+					}
+				}
+			}
+
 		case "USER_INPUT":
 			var txt string
 			if err := json.Unmarshal(st.Content, &txt); err == nil {
@@ -115,20 +133,42 @@ func ParseAntigravitySession(convID, path string, fi os.FileInfo) (store.Session
 
 			for _, tc := range st.ToolCalls {
 				rec.ToolCalls++
-				classifyAgyTool(tc.Name, tc.Args, &rec, readCounts, editCounts, &editedFilesList, votePath)
+				if cmdOrCall := classifyAgyToolWithCmd(tc.Name, tc.Args, &rec, readCounts, editCounts, &editedFilesList, votePath, &lastAssistantText); cmdOrCall != "" {
+					lastPendingTokgonCmd = cmdOrCall
+				}
 			}
 
 		case "GENERIC":
-			// Parse verified token savings reported by [Tokgon ...] CLI/MCP tool outputs
+			// Parse verified token savings & full input/output reported by [Tokgon ...] CLI/MCP tool outputs
 			if len(st.Content) > 0 {
 				var outTxt string
 				if json.Unmarshal(st.Content, &outTxt) != nil {
 					outTxt = string(st.Content)
 				}
-				if m := tokgonOutputSavedRegex.FindStringSubmatch(outTxt); len(m) == 2 {
-					if saved, err := strconv.ParseInt(m[1], 10, 64); err == nil && saved > 0 {
-						rec.TokgonTokensSaved += saved
+				if idx := strings.Index(outTxt, "[Tokgon "); idx >= 0 {
+					cleanOut := strings.TrimSpace(outTxt[idx:])
+					var saved int64
+					if m := tokgonOutputSavedRegex.FindStringSubmatch(cleanOut); len(m) == 2 {
+						saved, _ = strconv.ParseInt(m[1], 10, 64)
+						if saved > 0 {
+							rec.TokgonTokensSaved += saved
+						}
 					}
+					caller := "decide"
+					lowOut := strings.ToLower(cleanOut)
+					if strings.HasPrefix(lowOut, "[tokgon context ranker") {
+						caller = "rank_context"
+					} else if strings.HasPrefix(lowOut, "[tokgon log filter") {
+						caller = "filter_log"
+					}
+					tokgonEvents = append(tokgonEvents, store.TranscriptTokgonEvent{
+						SessionID:    rec.SessionID,
+						CreatedAt:    st.CreatedAt,
+						Caller:       caller,
+						InputCommand: lastPendingTokgonCmd,
+						OutputText:   redact.CleanAndTruncate(cleanOut, 8000),
+						TokensSaved:  int(saved),
+					})
 				}
 			}
 			// Tool outputs in transcript.jsonl (notice truncated_fields marks >4KB outputs!)
@@ -144,7 +184,10 @@ func ParseAntigravitySession(convID, path string, fi os.FileInfo) (store.Session
 	})
 
 	if rec.AssistantSteps == 0 && rec.UserTurns == 0 {
-		return rec, false
+		return rec, nil, false
+	}
+	if rec.LastUserPrompt == "" && swarmAssignPrompt != "" {
+		rec.LastUserPrompt = swarmAssignPrompt
 	}
 
 	bestModel, bestCnt := "", 0
@@ -192,10 +235,15 @@ func ParseAntigravitySession(convID, path string, fi os.FileInfo) (store.Session
 
 	rec.EstAPICostUSD = estimateCostUSD("antigravity", rec.Model, rec.InputTokens, rec.CacheReadTokens, 0, rec.OutputTokens)
 	rec.StopSummary = buildStopSummary(editedFilesList, rec.TestRuns, rec.CommandRuns, lastAssistantText)
-	return rec, true
+	return rec, tokgonEvents, true
 }
 
 func classifyAgyTool(name string, rawArgs json.RawMessage, rec *store.SessionRecord, reads, edits map[string]int, editedList *[]string, votePath func(string)) {
+	var unused string
+	_ = classifyAgyToolWithCmd(name, rawArgs, rec, reads, edits, editedList, votePath, &unused)
+}
+
+func classifyAgyToolWithCmd(name string, rawArgs json.RawMessage, rec *store.SessionRecord, reads, edits map[string]int, editedList *[]string, votePath func(string), lastAssistant *string) string {
 	var args map[string]any
 	if err := json.Unmarshal(rawArgs, &args); err != nil {
 		var nested string
@@ -206,18 +254,33 @@ func classifyAgyTool(name string, rawArgs json.RawMessage, rec *store.SessionRec
 	getStr := func(keys ...string) string {
 		for _, k := range keys {
 			if v, ok := args[k].(string); ok && v != "" {
+				var unq string
+				if strings.HasPrefix(v, "\"") && json.Unmarshal([]byte(v), &unq) == nil {
+					return unq
+				}
 				return v
 			}
 		}
 		return ""
 	}
 
+	var matchedTokgonCmd string
 	switch name {
 	case "call_mcp_tool":
 		srv := strings.ToLower(getStr("ServerName", "server_name"))
 		tname := strings.ToLower(getStr("ToolName", "tool_name"))
 		if srv == "tokgon" || strings.HasPrefix(tname, "tokgon_") {
 			rec.TokgonCalls++
+			if subArgs, ok := args["Arguments"]; ok {
+				b, _ := json.Marshal(subArgs)
+				matchedTokgonCmd = tname + " " + string(b)
+			} else {
+				matchedTokgonCmd = tname
+			}
+		}
+	case "post_message", "send_message":
+		if msg := getStr("text", "Message", "message", "content"); strings.TrimSpace(msg) != "" && lastAssistant != nil {
+			*lastAssistant = msg
 		}
 	case "read_file", "view_file", "view_file_outline", "view_code_item":
 		rec.FileReads++
@@ -251,19 +314,43 @@ func classifyAgyTool(name string, rawArgs json.RawMessage, rec *store.SessionRec
 		}
 		if tokgonCmdRegex.MatchString(cmd) {
 			rec.TokgonCalls++
+			matchedTokgonCmd = cmd
 		}
 	default:
 		lowName := strings.ToLower(name)
 		if strings.HasPrefix(lowName, "tokgon_") || strings.HasPrefix(lowName, "mcp_tokgon") || strings.HasPrefix(lowName, "mcp__tokgon") {
 			rec.TokgonCalls++
+			matchedTokgonCmd = lowName + " " + string(rawArgs)
 		}
 	}
+	return matchedTokgonCmd
 }
 
 var (
 	tokgonOutputSavedRegex = regexp.MustCompile(`(?i)\[Tokgon [^\]]*?~(\d+)\s+(?:read\s+)?tokens\s+(?:saved|avoided)`)
 	agySystemBlocksRegex   = regexp.MustCompile(`(?is)<(CONTEXT_SUMMARY|ADDITIONAL_METADATA|USER_SETTINGS_CHANGE|EPHEMERAL_MESSAGE|TASK_NOTIFICATION)\b[^>]*>.*?</(CONTEXT_SUMMARY|ADDITIONAL_METADATA|USER_SETTINGS_CHANGE|EPHEMERAL_MESSAGE|TASK_NOTIFICATION)>`)
 )
+
+func extractSwarmAssignmentBrief(raw string) string {
+	s := raw
+	if idx := strings.Index(s, "<SYSTEM_MESSAGE>"); idx >= 0 {
+		s = s[idx+len("<SYSTEM_MESSAGE>"):]
+		if end := strings.Index(s, "</SYSTEM_MESSAGE>"); end >= 0 {
+			s = s[:end]
+		}
+	}
+	s = strings.TrimSpace(s)
+	if strings.Contains(s, "sender=system") && strings.Contains(s, "[swarm] new board message") {
+		return ""
+	}
+	if idx := strings.Index(s, "content="); idx >= 0 {
+		s = strings.TrimSpace(s[idx+len("content="):])
+	}
+	if len(s) < 20 {
+		return ""
+	}
+	return s
+}
 
 func stripAntigravityPromptXML(raw string) string {
 	s := agySystemBlocksRegex.ReplaceAllString(raw, "")

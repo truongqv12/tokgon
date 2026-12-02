@@ -2,8 +2,11 @@ package store
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -887,6 +890,8 @@ type DecisionLogRecord struct {
 	QuestionSummary string  `json:"question_summary"`
 	AnswerSummary   string  `json:"answer_summary"`
 	HumanSummary    string  `json:"human_summary,omitempty"`
+	InputPreview    string  `json:"input_preview,omitempty"`
+	OutputPreview   string  `json:"output_preview,omitempty"`
 	RawTokens       int     `json:"raw_tokens"`
 	KeptTokens      int     `json:"kept_tokens"`
 	TokensSaved     int     `json:"tokens_saved"`
@@ -995,7 +1000,7 @@ SELECT id, created_at, session_id, caller, provider, endpoint_name, model,
        question_summary, answer_summary, human_summary,
        raw_tokens, kept_tokens, tokens_saved,
        input_tokens, neurons_used, latency_ms, cache_hit, status,
-       CASE WHEN request_payload != '' OR response_payload != '' THEN 1 ELSE 0 END
+       request_payload, response_payload
 FROM decision_logs
 WHERE is_synthetic = 0 AND caller NOT IN ('audit', 'health_ping', 'doctor', 'bench', 'bench_replay', 'playground')
 ORDER BY id DESC
@@ -1007,13 +1012,16 @@ LIMIT ?`, limit)
 	var out []DecisionLogRecord
 	for rows.Next() {
 		var r DecisionLogRecord
-		var hit, hasP int
+		var hit int
 		if err := rows.Scan(&r.ID, &r.CreatedAt, &r.SessionID, &r.Caller, &r.Provider, &r.EndpointName, &r.Model,
 			&r.QuestionSummary, &r.AnswerSummary, &r.HumanSummary,
 			&r.RawTokens, &r.KeptTokens, &r.TokensSaved,
-			&r.InputTokens, &r.NeuronsUsed, &r.LatencyMs, &hit, &r.Status, &hasP); err == nil {
+			&r.InputTokens, &r.NeuronsUsed, &r.LatencyMs, &hit, &r.Status, &r.RequestPayload, &r.ResponsePayload); err == nil {
 			r.CacheHit = hit == 1
-			r.HasPayload = hasP == 1
+			r.HasPayload = r.RequestPayload != "" || r.ResponsePayload != ""
+			populateHumanIO(&r)
+			r.RequestPayload = ""
+			r.ResponsePayload = ""
 			out = append(out, r)
 		}
 	}
@@ -1043,6 +1051,7 @@ LIMIT 1`, id).Scan(
 	}
 	r.CacheHit = hit == 1
 	r.HasPayload = r.RequestPayload != "" || r.ResponsePayload != ""
+	populateHumanIO(&r)
 	return r, true
 }
 
@@ -1468,6 +1477,7 @@ type SessionMemberDetail struct {
 	LastActiveSec  int64   `json:"last_active_sec"`
 	LastPrompt     string  `json:"last_prompt"`
 	FullPrompt     string  `json:"full_prompt"`
+	StopSummary    string  `json:"stop_summary,omitempty"`
 }
 
 type InspectedConversation struct {
@@ -1478,6 +1488,8 @@ type InspectedConversation struct {
 	RawID                       string                `json:"raw_id"`
 	Agent                       string                `json:"agent"`
 	Title                       string                `json:"title"`
+	RootPrompt                  string                `json:"root_prompt,omitempty"`
+	RootOutput                  string                `json:"root_output,omitempty"`
 	RepoName                    string                `json:"repo_name"`
 	RepoPath                    string                `json:"repo_path"`
 	Model                       string                `json:"model"`
@@ -1569,7 +1581,7 @@ SELECT session_id, agent, is_subagent, parent_session_id, worker_role, session_t
        repo_path, repo_name, model, started_at, ended_at, user_turns, assistant_steps,
        input_tokens, cache_read_tokens, output_tokens, est_api_cost_usd, tool_calls, file_edits, test_runs,
        duplicate_file_reads, rework_edits, large_outputs, large_output_tokens,
-       last_user_prompt, file_mtime_unix
+       last_user_prompt, stop_summary, file_mtime_unix
 FROM sessions
 WHERE session_id = ? OR parent_session_id = ?
 ORDER BY CASE WHEN session_id = ? THEN 0 ELSE 1 END, worker_role ASC, started_at ASC`, rootID, rootID, rootID)
@@ -1592,7 +1604,7 @@ ORDER BY CASE WHEN session_id = ? THEN 0 ELSE 1 END, worker_role ASC, started_at
 			&r.RepoPath, &r.RepoName, &r.Model, &r.StartedAt, &r.EndedAt, &r.UserTurns, &r.AssistantSteps,
 			&r.InputTokens, &r.CacheReadTokens, &r.OutputTokens, &r.EstAPICostUSD, &r.ToolCalls, &r.FileEdits, &r.TestRuns,
 			&r.DuplicateFileReads, &r.ReworkEdits, &r.LargeOutputs, &r.LargeOutputTokens,
-			&r.LastUserPrompt, &r.FileMtimeUnix); err == nil {
+			&r.LastUserPrompt, &r.StopSummary, &r.FileMtimeUnix); err == nil {
 			r.IsSubagent = sub == 1
 			rawMembers = append(rawMembers, r)
 			memberIDs = append(memberIDs, r.SessionID)
@@ -1617,7 +1629,7 @@ SELECT id, created_at, session_id, caller, provider, endpoint_name, model,
        question_summary, answer_summary, human_summary,
        raw_tokens, kept_tokens, tokens_saved,
        input_tokens, neurons_used, latency_ms, cache_hit, status,
-       CASE WHEN request_payload != '' OR response_payload != '' THEN 1 ELSE 0 END
+       request_payload, response_payload
 FROM decision_logs
 WHERE is_synthetic = 0 AND session_id IN (%s)
 ORDER BY id DESC`, inClause), args...)
@@ -1628,13 +1640,16 @@ ORDER BY id DESC`, inClause), args...)
 		defer dRows.Close()
 		for dRows.Next() {
 			var d DecisionLogRecord
-			var hit, hasP int
+			var hit int
 			if dRows.Scan(&d.ID, &d.CreatedAt, &d.SessionID, &d.Caller, &d.Provider, &d.EndpointName, &d.Model,
 				&d.QuestionSummary, &d.AnswerSummary, &d.HumanSummary,
 				&d.RawTokens, &d.KeptTokens, &d.TokensSaved,
-				&d.InputTokens, &d.NeuronsUsed, &d.LatencyMs, &hit, &d.Status, &hasP) == nil {
+				&d.InputTokens, &d.NeuronsUsed, &d.LatencyMs, &hit, &d.Status, &d.RequestPayload, &d.ResponsePayload) == nil {
 				d.CacheHit = hit == 1
-				d.HasPayload = hasP == 1
+				d.HasPayload = d.RequestPayload != "" || d.ResponsePayload != ""
+				populateHumanIO(&d)
+				d.RequestPayload = ""
+				d.ResponsePayload = ""
 				res.LiveRouterCalls++
 				res.SessionRawTokens += int64(d.RawTokens)
 				res.SessionKeptTokens += int64(d.KeptTokens)
@@ -1706,6 +1721,8 @@ ORDER BY id DESC`, inClause), args...)
 			if res.Title == "" {
 				res.Title = firstCleanLine(r.LastUserPrompt, 80)
 			}
+			res.RootPrompt = r.LastUserPrompt
+			res.RootOutput = r.StopSummary
 			res.RepoName = r.RepoName
 			res.RepoPath = r.RepoPath
 			res.Model = r.Model
@@ -1789,6 +1806,7 @@ ORDER BY id DESC`, inClause), args...)
 			LastActiveSec:  activeSec,
 			LastPrompt:     firstCleanLine(r.LastUserPrompt, 90),
 			FullPrompt:     r.LastUserPrompt,
+			StopSummary:    r.StopSummary,
 		})
 	}
 	if transcriptSavedTotal > res.TokensSavedByTokgon {
@@ -1819,4 +1837,326 @@ ORDER BY id DESC`, inClause), args...)
 	res.PotentialExtraSavingsTokens = int64(float64(res.UnfilteredLargeTokens)*0.75) + int64(res.DuplicateFileReads)*900 + int64(res.ReworkEdits)*1200
 
 	return res, nil
+}
+
+type TranscriptTokgonEvent struct {
+	SessionID    string
+	CreatedAt    string
+	Caller       string
+	InputCommand string
+	OutputText   string
+	TokensSaved  int
+}
+
+var (
+	cliQueryFlagRe = regexp.MustCompile(`--query\s+(?:"([^"]+)"|'([^']+)'|(\S+))`)
+	cliRepoFlagRe  = regexp.MustCompile(`--repo\s+(?:"([^"]+)"|'([^']+)'|(\S+))`)
+	cliFileFlagRe  = regexp.MustCompile(`--file\s+(?:"([^"]+)"|'([^']+)'|(\S+))`)
+	rankHeaderRe   = regexp.MustCompile(`\|\s*(\d+)\s+candidates\s*->\s*top\s+(\d+)`)
+	rankedLineRe   = regexp.MustCompile(`(?m)^\s*\d+\.\s+(\S+)\s+\(score=([0-9.]+)(?:,\s*prob=([0-9.]+)%?)?,\s*(\d+)\s+bytes\)`)
+	filterHdrRe    = regexp.MustCompile(`(\d+)\s*->\s*(\d+)\s+lines`)
+	storeXMLTagRe  = regexp.MustCompile(`(?is)<(CONTEXT_SUMMARY|ADDITIONAL_METADATA|USER_SETTINGS_CHANGE|EPHEMERAL_MESSAGE|TASK_NOTIFICATION)\b[^>]*>.*?</(CONTEXT_SUMMARY|ADDITIONAL_METADATA|USER_SETTINGS_CHANGE|EPHEMERAL_MESSAGE|TASK_NOTIFICATION)>`)
+)
+
+func firstFlagMatch(re *regexp.Regexp, s string) string {
+	m := re.FindStringSubmatch(s)
+	for i := 1; i < len(m); i++ {
+		if m[i] != "" {
+			return m[i]
+		}
+	}
+	return ""
+}
+
+func cleanPromptTags(raw string) string {
+	s := storeXMLTagRe.ReplaceAllString(raw, "")
+	if idx := strings.LastIndex(s, "<USER_REQUEST>"); idx >= 0 {
+		s = s[idx+len("<USER_REQUEST>"):]
+		if end := strings.Index(s, "</USER_REQUEST>"); end >= 0 {
+			s = s[:end]
+		}
+	}
+	s = strings.ReplaceAll(s, "<USER_REQUEST>", "")
+	s = strings.ReplaceAll(s, "</USER_REQUEST>", "")
+	return strings.TrimSpace(s)
+}
+
+func (s *Store) BackfillTranscriptTokgonEvents(evs []TranscriptTokgonEvent) error {
+	for _, ev := range evs {
+		if ev.CreatedAt == "" || ev.OutputText == "" {
+			continue
+		}
+		var rowID int64
+		err := s.db.QueryRow(`
+SELECT id FROM decision_logs
+WHERE is_synthetic = 0
+  AND request_payload = ''
+  AND caller = ?
+  AND ABS(CAST(strftime('%s', created_at) AS INTEGER) - CAST(strftime('%s', ?) AS INTEGER)) <= 30
+ORDER BY ABS(CAST(strftime('%s', created_at) AS INTEGER) - CAST(strftime('%s', ?) AS INTEGER)) ASC
+LIMIT 1`, ev.Caller, ev.CreatedAt, ev.CreatedAt).Scan(&rowID)
+		if err != nil || rowID <= 0 {
+			continue
+		}
+
+		q := firstFlagMatch(cliQueryFlagRe, ev.InputCommand)
+		repo := firstFlagMatch(cliRepoFlagRe, ev.InputCommand)
+		fp := firstFlagMatch(cliFileFlagRe, ev.InputCommand)
+
+		reqMap := map[string]any{
+			"workflow": ev.Caller,
+			"command":  ev.InputCommand,
+		}
+		respMap := map[string]any{
+			"filtered_output": ev.OutputText,
+		}
+		var rawTok, keptTok int
+		var human string
+
+		if ev.Caller == "rank_context" {
+			reqMap["query"] = q
+			reqMap["repo_root"] = repo
+			var totalCands, topK int
+			if hm := rankHeaderRe.FindStringSubmatch(ev.OutputText); len(hm) == 3 {
+				totalCands, _ = strconv.Atoi(hm[1])
+				topK, _ = strconv.Atoi(hm[2])
+			}
+			reqMap["total_candidates"] = totalCands
+			matches := rankedLineRe.FindAllStringSubmatch(ev.OutputText, -1)
+			var rankedList []map[string]any
+			var keptBytes int
+			for _, rm := range matches {
+				sc, _ := strconv.ParseFloat(rm[2], 64)
+				fb, _ := strconv.Atoi(rm[4])
+				keptBytes += fb
+				item := map[string]any{
+					"path":       rm[1],
+					"score":      sc,
+					"file_bytes": fb,
+				}
+				if rm[3] != "" {
+					if pr, err := strconv.ParseFloat(rm[3], 64); err == nil {
+						item["semantic_prob"] = pr / 100.0
+					}
+				}
+				rankedList = append(rankedList, item)
+			}
+			keptTok = keptBytes / 4
+			rawTok = keptTok + ev.TokensSaved
+			savPct := 0.0
+			if rawTok > 0 && ev.TokensSaved > 0 {
+				savPct = float64(ev.TokensSaved) * 100.0 / float64(rawTok)
+			}
+			respMap["ranking_result"] = map[string]any{
+				"total_candidates":   totalCands,
+				"selected_top_k":     topK,
+				"raw_pool_tokens":    rawTok,
+				"kept_top_k_tokens":  keptTok,
+				"est_tokens_avoided": ev.TokensSaved,
+				"savings_pct":        savPct,
+				"ranked_files":       rankedList,
+			}
+			human = fmt.Sprintf("%d -> top %d files (-%d tok)", totalCands, topK, ev.TokensSaved)
+		} else if ev.Caller == "filter_log" {
+			reqMap["source"] = fp
+			reqMap["query"] = q
+			var rawL, keptL int
+			if fm := filterHdrRe.FindStringSubmatch(ev.OutputText); len(fm) == 3 {
+				rawL, _ = strconv.Atoi(fm[1])
+				keptL, _ = strconv.Atoi(fm[2])
+			}
+			keptTok = len(ev.OutputText) / 4
+			rawTok = keptTok + ev.TokensSaved
+			respMap["compression_result"] = map[string]any{
+				"raw_lines":        rawL,
+				"kept_lines":       keptL,
+				"raw_tokens":       rawTok,
+				"kept_tokens":      keptTok,
+				"tokens_saved":     ev.TokensSaved,
+				"filtered_preview": ev.OutputText,
+			}
+			human = fmt.Sprintf("%d -> %d lines (-%d tok)", rawL, keptL, ev.TokensSaved)
+		}
+
+		reqBytes, _ := json.MarshalIndent(reqMap, "", "  ")
+		respBytes, _ := json.MarshalIndent(respMap, "", "  ")
+		_, _ = s.db.Exec(`
+UPDATE decision_logs
+SET session_id = CASE WHEN session_id = '' THEN ? ELSE session_id END,
+    human_summary = CASE WHEN human_summary = '' AND ? != '' THEN ? ELSE human_summary END,
+    raw_tokens = CASE WHEN raw_tokens = 0 THEN ? ELSE raw_tokens END,
+    kept_tokens = CASE WHEN kept_tokens = 0 THEN ? ELSE kept_tokens END,
+    tokens_saved = CASE WHEN tokens_saved = 0 THEN ? ELSE tokens_saved END,
+    request_payload = ?,
+    response_payload = ?
+WHERE id = ?`,
+			ev.SessionID, human, human, rawTok, keptTok, ev.TokensSaved, string(reqBytes), string(respBytes), rowID)
+	}
+	return nil
+}
+
+func shortRunes(s string, max int) string {
+	s = strings.Join(strings.Fields(strings.TrimSpace(s)), " ")
+	runes := []rune(s)
+	if len(runes) <= max {
+		return s
+	}
+	return string(runes[:max]) + "…"
+}
+
+func populateHumanIO(r *DecisionLogRecord) {
+	if r == nil {
+		return
+	}
+	var req map[string]any
+	var resp map[string]any
+	if r.RequestPayload != "" {
+		_ = json.Unmarshal([]byte(r.RequestPayload), &req)
+	}
+	if r.ResponsePayload != "" {
+		_ = json.Unmarshal([]byte(r.ResponsePayload), &resp)
+	}
+
+	switch r.Caller {
+	case "rank_context":
+		q, _ := req["query"].(string)
+		repo, _ := req["repo_root"].(string)
+		cands, _ := req["total_candidates"].(float64)
+		repoBase := ""
+		if repo != "" {
+			repoBase = filepath.Base(repo)
+		}
+		if q != "" {
+			if cands > 0 && repoBase != "" {
+				r.InputPreview = fmt.Sprintf("Tìm: \"%s\" (%d file trong %s)", shortRunes(q, 58), int(cands), repoBase)
+			} else {
+				r.InputPreview = fmt.Sprintf("Tìm: \"%s\"", shortRunes(q, 68))
+			}
+		} else {
+			r.InputPreview = firstNonEmptyStr(r.QuestionSummary, "Quét & xếp hạng file dự án")
+		}
+
+		if rr, ok := resp["ranking_result"].(map[string]any); ok {
+			if rf, ok := rr["ranked_files"].([]any); ok && len(rf) > 0 {
+				var names []string
+				for i := 0; i < len(rf) && i < 3; i++ {
+					if m, ok := rf[i].(map[string]any); ok {
+						if p, ok := m["path"].(string); ok && p != "" {
+							names = append(names, filepath.Base(p))
+						}
+					}
+				}
+				more := ""
+				if len(rf) > 3 {
+					more = fmt.Sprintf(" +%d file", len(rf)-3)
+				}
+				r.OutputPreview = fmt.Sprintf("Top %d file: %s%s", len(rf), strings.Join(names, ", "), more)
+				return
+			}
+		}
+		r.OutputPreview = firstNonEmptyStr(r.HumanSummary, r.AnswerSummary)
+
+	case "filter_log":
+		src, _ := req["source"].(string)
+		q, _ := req["query"].(string)
+		rawL, _ := req["raw_lines"].(float64)
+		srcBase := filepath.Base(src)
+		if srcBase == "." || srcBase == "" {
+			srcBase = "stdin"
+		}
+		if rawL > 0 {
+			if q != "" {
+				r.InputPreview = fmt.Sprintf("Log %s (%d dòng) · Lọc: \"%s\"", srcBase, int(rawL), shortRunes(q, 42))
+			} else {
+				r.InputPreview = fmt.Sprintf("Log gốc %s (%d dòng, %d tok)", srcBase, int(rawL), r.RawTokens)
+			}
+		} else {
+			r.InputPreview = firstNonEmptyStr(r.QuestionSummary, "Log dài trên Terminal")
+		}
+
+		if cr, ok := resp["compression_result"].(map[string]any); ok {
+			keptL, _ := cr["kept_lines"].(float64)
+			prev, _ := cr["filtered_preview"].(string)
+			firstErr := ""
+			for _, ln := range strings.Split(prev, "\n") {
+				ln = strings.TrimSpace(ln)
+				if ln != "" && !strings.HasPrefix(ln, "[Tokgon") && !strings.HasPrefix(ln, "...") {
+					firstErr = shortRunes(ln, 56)
+					break
+				}
+			}
+			if firstErr != "" {
+				r.OutputPreview = fmt.Sprintf("Giữ %d dòng lỗi: %s", int(keptL), firstErr)
+				return
+			}
+		}
+		r.OutputPreview = firstNonEmptyStr(r.HumanSummary, r.AnswerSummary)
+
+	case "stop_gate":
+		var stateObj map[string]any
+		if sm, ok := req["sent_to_model"].(map[string]any); ok {
+			stateObj, _ = sm["state_obj"].(map[string]any)
+		}
+		if stateObj != nil {
+			uReq, _ := stateObj["user_request"].(string)
+			uReq = cleanPromptTags(uReq)
+			var fileNames []string
+			if ef, ok := stateObj["edited_code_files"].([]any); ok {
+				for i := 0; i < len(ef) && i < 3; i++ {
+					if s, ok := ef[i].(string); ok && s != "" {
+						fileNames = append(fileNames, filepath.Base(s))
+					}
+				}
+			}
+			verCnt, _ := stateObj["verify_commands_run"].(float64)
+			filesDesc := r.QuestionSummary
+			if len(fileNames) > 0 {
+				filesDesc = fmt.Sprintf("Sửa %s · %d test", strings.Join(fileNames, ", "), int(verCnt))
+			}
+			if uReq != "" {
+				r.InputPreview = fmt.Sprintf("Đề bài: \"%s\" (%s)", shortRunes(uReq, 48), filesDesc)
+			} else {
+				r.InputPreview = filesDesc
+			}
+
+			aRep, _ := stateObj["assistant_reply"].(string)
+			verdict := strings.ToUpper(r.AnswerSummary)
+			if gv, ok := resp["gate_verdict"].(map[string]any); ok {
+				if vStr, ok := gv["verdict"].(string); ok && vStr != "" {
+					verdict = strings.ToUpper(vStr)
+				}
+				reason, _ := gv["reason"].(string)
+				if verdict == "INCOMPLETE" && reason != "" {
+					r.OutputPreview = "⚠ CHƯA ĐẠT: " + shortRunes(reason, 68)
+					return
+				}
+			}
+			if aRep != "" {
+				r.OutputPreview = fmt.Sprintf("✓ ĐẠT — KQ Agent: \"%s\"", shortRunes(aRep, 62))
+				return
+			}
+		}
+		r.InputPreview = r.QuestionSummary
+		r.OutputPreview = firstNonEmptyStr(r.HumanSummary, r.AnswerSummary)
+
+	default:
+		stTxt, _ := req["state"].(string)
+		if qMap, ok := req["questions"].(map[string]any); ok {
+			for _, v := range qMap {
+				if qm, ok := v.(map[string]any); ok {
+					if ins, ok := qm["instructions"].(string); ok && ins != "" {
+						r.InputPreview = "Hỏi: " + shortRunes(ins, 65)
+						break
+					}
+				}
+			}
+		}
+		if r.InputPreview == "" && stTxt != "" {
+			r.InputPreview = shortRunes(stTxt, 70)
+		}
+		if r.InputPreview == "" {
+			r.InputPreview = r.QuestionSummary
+		}
+		r.OutputPreview = firstNonEmptyStr(r.AnswerSummary, r.HumanSummary)
+	}
 }
