@@ -154,8 +154,16 @@ func Generate(ctx context.Context, st *store.Store, eng *decision.Engine, days i
 		rep.Grade = "D"
 	}
 
-	// Calculate Live Net Savings (after 220-token MCP call overhead) + Empirical Recoverable Pool
+	// Calculate Live Net Savings (after 220-token MCP call overhead) + Router Decision Logs + Empirical Recoverable Pool
+	rtSum := st.GetRouterTrafficSummary()
+	liveCalls := ov.LogFilterRuns
+	if rtSum.TotalCalls > liveCalls {
+		liveCalls = rtSum.TotalCalls
+	}
 	liveNet := ov.LogTokensSaved - int64(ov.LogFilterRuns*220)
+	if rtSum.TotalTokensSaved > liveNet {
+		liveNet = rtSum.TotalTokensSaved
+	}
 	if liveNet < 0 {
 		liveNet = 0
 	}
@@ -163,7 +171,7 @@ func Generate(ctx context.Context, st *store.Store, eng *decision.Engine, days i
 	recRead := int64(ov.DuplicateFileReads/2) * 900              // Avoiding 50% of duplicate file reads (~900 tok avg)
 	recTot := recLog + recRead
 	rep.Savings = SavingsROI{
-		LiveCalls:              ov.LogFilterRuns,
+		LiveCalls:              liveCalls,
 		LiveNetTokensSaved:     liveNet,
 		LiveSavedUSD:           float64(liveNet) * 4.50 / 1_000_000.0,
 		RecoverableLogTokens:   recLog,

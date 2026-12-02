@@ -1484,6 +1484,8 @@ type InspectedConversation struct {
 	Found                       bool                  `json:"found"`
 	Query                       string                `json:"query"`
 	MatchedSessionID            string                `json:"matched_session_id,omitempty"`
+	ParentSessionID             string                `json:"parent_session_id,omitempty"`
+	ParentRawID                 string                `json:"parent_raw_id,omitempty"`
 	RootSessionID               string                `json:"root_session_id"`
 	RawID                       string                `json:"raw_id"`
 	Agent                       string                `json:"agent"`
@@ -1571,7 +1573,8 @@ LIMIT 1`, q, raw, raw, raw, raw, q, raw, raw, raw).Scan(&matchedID, &parentID)
 	res.MatchedSessionID = matchedID
 	rootID := matchedID
 	if parentID != "" {
-		rootID = parentID
+		res.ParentSessionID = parentID
+		res.ParentRawID = stripSessionPrefix(parentID)
 	}
 	res.RootSessionID = rootID
 	res.RawID = stripSessionPrefix(rootID)

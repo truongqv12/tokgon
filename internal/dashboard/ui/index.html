@@ -319,24 +319,37 @@
 
   .hidden { display: none !important; }
 
-  @media (max-width: 1060px) {
-    .kpi-grid, .funnel-grid { grid-template-columns: repeat(2, 1fr); }
-    .grid-2, .grid-analytics { grid-template-columns: 1fr; }
+  .sidebar-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55);
+    z-index: 35; opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
+  }
+  .sidebar-backdrop.open { opacity: 1; pointer-events: auto; }
+
+  @media (max-width: 1120px) {
+    .kpi-grid, .funnel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2, .grid-analytics { grid-template-columns: minmax(0, 1fr); }
     .drawer { width: min(94vw, 680px); }
   }
-  @media (max-width: 860px) {
+  @media (max-width: 960px) {
     .sidebar {
-      position: fixed; inset: 0 auto 0 0; transform: translateX(-100%);
-      transition: transform 0.2s ease;
+      position: fixed; inset: 0 auto 0 0; z-index: 45; transform: translateX(-100%);
+      transition: transform 0.2s ease; box-shadow: 16px 0 40px rgba(0,0,0,0.6);
     }
     .sidebar.mobile-open { transform: translateX(0); }
     .mobile-topbar { display: flex; }
     .main-pane { padding: 16px 18px 56px; }
   }
+  @media (max-width: 560px) {
+    .kpi-grid, .funnel-grid { grid-template-columns: minmax(0, 1fr); }
+    .ep-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .drawer { width: 100vw; }
+    .main-pane { padding: 14px 14px 56px; }
+  }
 </style>
 </head>
 <body>
 <div class="app-shell">
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
   <!-- LEFT SIDEBAR (5 FOCUSED SCREENS) -->
   <aside class="sidebar" id="appSidebar">
     <div class="brand-row">
@@ -665,7 +678,10 @@
               <button type="button" class="seg-btn" data-agent="codex">Codex</button>
             </div>
           </div>
-          <input id="repoInp" type="text" style="width:220px;" data-i18n-ph="phRepo" placeholder="Lọc theo tên dự án..." />
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <input id="repoInp" type="text" style="width:210px;" data-i18n-ph="phRepo" placeholder="Lọc theo tên dự án..." />
+            <button type="button" id="clearRepoBtn" class="btn-sm btn-ghost hidden" title="Clear">✕</button>
+          </div>
         </div>
 
         <div class="kpi-grid">
@@ -737,8 +753,7 @@
             <table>
               <thead>
                 <tr>
-                  <th data-i18n="thStarted">Thời gian</th>
-                  <th data-i18n="thSession">Mã phiên</th>
+                  <th data-i18n="thStarted">Thời gian &amp; Phiên</th>
                   <th data-i18n="thAgentModel">Công cụ &amp; Model</th>
                   <th data-i18n="thWorkspace">Dự án</th>
                   <th class="num" data-i18n="thTokgonUsed">Gọi Tokgon</th>
@@ -934,6 +949,8 @@ const I18N = {
     sk1Sub: '{rCalls} qua model · {gCalls} kiểm tra cuối lượt',
     sk2: 'Token đã bớt được',
     sk2Sub: 'Đã lọc bớt {pct}% token thừa',
+    sk2SubDirect: 'Đã bớt trực tiếp trên phiên này',
+    btnBackParent: '↖ Về phiên tổng ({id})',
     sk3: 'Token thừa còn sót',
     sk3Sub: '{large} log dài · {dup} đọc lặp · {rew} sửa lặp',
     sk4: 'Quy mô cả phiên',
@@ -1078,7 +1095,7 @@ const I18N = {
     srRecent: 'Mới hoạt động gần nhất',
     srTokens: 'Tốn nhiều Token nhất',
     srWaste: 'Nhiều log dài & đọc lặp nhất',
-    thStarted: 'Thời gian', thAgentModel: 'Công cụ & Model',
+    thStarted: 'Thời gian & Phiên', thAgentModel: 'Công cụ & Model',
     thWorkspace: 'Dự án', thTokgonUsed: 'Gọi Tokgon', thCacheRead: 'Đọc từ đệm',
     thPrompt: 'Đề bài gần nhất',
     thSessSplit: 'Số phiên (Claude / AGY)', thDupRead: 'Đọc lặp', thRework: 'Sửa lặp', thLargeLog: 'Log dài',
@@ -1160,7 +1177,12 @@ const I18N = {
     sumNone: 'không có',
     sumCmdsPrefix: 'Lệnh đã chạy:',
     sumTestsWord: 'lệnh test',
-    sumReplyPrefix: 'Báo cáo cuối:'
+    sumReplyPrefix: 'Báo cáo cuối:',
+    savResultFmt: '<b>{n}</b> mẫu log: <b>{raw}</b> &rarr; <b>{after}</b> tok (<b style="color:var(--brand);">Bớt {pct}%</b> · Giữ dòng lỗi: <b>{rec}%</b>)',
+    repResultFmt: 'Đã chấm <b>{n}</b> phiên ({ms} ms) · Độ khớp: <b>{pct}%</b>',
+    verdictPass: '✓ Đạt',
+    verdictInc: '⚠ Chưa đạt',
+    pgYesProb: 'Tỷ lệ ĐỒNG Ý (YES)'
   },
 
   en: {
@@ -1191,6 +1213,8 @@ const I18N = {
     sk1Sub: '{rCalls} routed · {gCalls} stop checks',
     sk2: 'Tokens Saved',
     sk2Sub: 'Reduced noisy tokens by {pct}%',
+    sk2SubDirect: 'Saved directly in this session',
+    btnBackParent: '↖ Parent Swarm ({id})',
     sk3: 'Unfiltered Waste',
     sk3Sub: '{large} large logs · {dup} dup reads · {rew} rework',
     sk4: 'Session Footprint',
@@ -1335,7 +1359,7 @@ const I18N = {
     srRecent: 'Most Recently Active',
     srTokens: 'Highest Token Usage',
     srWaste: 'Highest Unfiltered Waste',
-    thStarted: 'Started', thAgentModel: 'Agent & Model',
+    thStarted: 'Started & Session', thAgentModel: 'Agent & Model',
     thWorkspace: 'Project', thTokgonUsed: 'Tokgon Calls', thCacheRead: 'Cache Read',
     thPrompt: 'Latest Prompt',
     thSessSplit: 'Sessions (Claude / AGY)', thDupRead: 'Dup Reads', thRework: 'Rework', thLargeLog: 'Large Logs',
@@ -1416,7 +1440,12 @@ const I18N = {
     sumNone: 'none',
     sumCmdsPrefix: 'Commands run:',
     sumTestsWord: 'tests',
-    sumReplyPrefix: 'Final reply:'
+    sumReplyPrefix: 'Final reply:',
+    savResultFmt: '<b>{n}</b> logs: <b>{raw}</b> &rarr; <b>{after}</b> tok (<b style="color:var(--brand);">Saved {pct}%</b> · Error recall: <b>{rec}%</b>)',
+    repResultFmt: 'Tested <b>{n}</b> sessions ({ms} ms) · Agreement: <b>{pct}%</b>',
+    verdictPass: '✓ Pass',
+    verdictInc: '⚠ Incomplete',
+    pgYesProb: 'YES Prob'
   },
 
   zh: {
@@ -1447,6 +1476,8 @@ const I18N = {
     sk1Sub: '{rCalls} 次路由 · {gCalls} 次收尾检查',
     sk2: '已节省 Token',
     sk2Sub: '已缩减 {pct}% 冗余 Token',
+    sk2SubDirect: '本会话已直接节省',
+    btnBackParent: '↖ 返回主会话 ({id})',
     sk3: '未过滤冗余损耗',
     sk3Sub: '{large} 长日志 · {dup} 重复读 · {rew} 返工',
     sk4: '会话总规模',
@@ -1591,7 +1622,7 @@ const I18N = {
     srRecent: '最近活跃优先',
     srTokens: '消耗 Token 最多',
     srWaste: '未过滤损耗最高',
-    thStarted: '开始时间', thAgentModel: '工具与模型',
+    thStarted: '时间与会话', thAgentModel: '工具与模型',
     thWorkspace: '项目', thTokgonUsed: '调用 Tokgon', thCacheRead: '缓存读取',
     thPrompt: '最近指令',
     thSessSplit: '会话数 (Claude / AGY)', thDupRead: '重复读', thRework: '返工', thLargeLog: '长日志',
@@ -1672,7 +1703,12 @@ const I18N = {
     sumNone: '无',
     sumCmdsPrefix: '执行命令:',
     sumTestsWord: '测试',
-    sumReplyPrefix: '最终汇报:'
+    sumReplyPrefix: '最终汇报:',
+    savResultFmt: '<b>{n}</b> 个样本: <b>{raw}</b> &rarr; <b>{after}</b> tok (<b style="color:var(--brand);">节省 {pct}%</b> · 错误召回: <b>{rec}%</b>)',
+    repResultFmt: '已回放 <b>{n}</b> 个会话 ({ms} ms) · 一致率: <b>{pct}%</b>',
+    verdictPass: '✓ 通过',
+    verdictInc: '⚠ 未完成',
+    pgYesProb: 'YES 概率'
   }
 };
 
@@ -1883,20 +1919,74 @@ function copyRawText(txt, btnEl) {
   });
 }
 
+function isAnonMode() {
+  const el = document.getElementById('anonChk');
+  return Boolean(el && el.checked);
+}
+
+function maskPreviewIfAnon(raw, isOutput = false) {
+  const loc = localizePreviewStr(raw);
+  if (!isAnonMode()) return loc;
+  if (!loc || loc === '-') return loc;
+  if (isOutput) {
+    if (loc.startsWith('✓')) return `${t('verdictPass')} · ${t('hiddenPrompt')}`;
+    if (loc.startsWith('⚠')) return `${t('verdictInc')} · ${t('hiddenPrompt')}`;
+  }
+  return t('hiddenPrompt');
+}
+
+function localizeReplayReason(raw) {
+  if (!raw) return 'OK';
+  let s = String(raw);
+  if (LANG === 'vi') {
+    s = s.replace(/^Edited (\d+) code file\(s\) with 0 test\/build verification commands$/i, 'Sửa $1 file code nhưng chưa chạy lệnh build/test');
+    s = s.replace(/^OK$/i, 'Đủ điều kiện hoàn tất');
+    return s;
+  }
+  if (LANG === 'zh') {
+    s = s.replace(/^Edited (\d+) code file\(s\) with 0 test\/build verification commands$/i, '已改 $1 个代码文件但未执行编译/测试');
+    return s;
+  }
+  return s;
+}
+
 /* ========================================================================= */
 /* NAVIGATION & I18N                                                         */
 /* ========================================================================= */
-function switchView(view) {
+function openMobileSidebar() {
+  document.getElementById('appSidebar').classList.add('mobile-open');
+  document.getElementById('sidebarBackdrop').classList.add('open');
+}
+
+function closeMobileSidebar() {
+  document.getElementById('appSidebar').classList.remove('mobile-open');
+  document.getElementById('sidebarBackdrop').classList.remove('open');
+}
+
+function syncBrowserUrl(push = false) {
+  const u = new URL(window.location.href);
+  if (SELECTED_SESSION) u.searchParams.set('session', SELECTED_SESSION);
+  else u.searchParams.delete('session');
+  u.hash = '#' + ACTIVE_VIEW;
+  const rel = u.pathname + u.search + u.hash;
+  if (push) history.pushState(null, '', rel);
+  else history.replaceState(null, '', rel);
+}
+
+function switchView(view, push = false) {
   if (!['session', 'logs', 'pool', 'history', 'audit'].includes(view)) view = 'session';
   ACTIVE_VIEW = view;
-  history.replaceState(null, '', '#' + view);
+  closeMobileSidebar();
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#sidebarNav')) {
+    document.activeElement.blur();
+  }
+  syncBrowserUrl(push);
   document.querySelectorAll('#sidebarNav .nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.view === view);
   });
   ['session', 'logs', 'pool', 'history', 'audit'].forEach(v => {
     document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
   });
-  document.getElementById('appSidebar').classList.remove('mobile-open');
   document.querySelector('.main-pane').scrollTo({ top: 0 });
   if (view === 'history' && !document.getElementById('flexPanel').classList.contains('hidden') && LAST_DATA) {
     renderFlexCanvas(LAST_DATA);
@@ -1905,16 +1995,31 @@ function switchView(view) {
 
 document.getElementById('sidebarNav').addEventListener('click', e => {
   const btn = e.target.closest('.nav-item[data-view]');
-  if (btn) switchView(btn.dataset.view);
+  if (btn) {
+    closeMobileSidebar();
+    switchView(btn.dataset.view, true);
+  }
 });
 window.addEventListener('hashchange', () => {
   const v = (window.location.hash || '#session').replace('#', '');
-  if (v && v !== ACTIVE_VIEW) switchView(v);
+  if (v && v !== ACTIVE_VIEW) switchView(v, false);
 });
-document.getElementById('miniQuotaJump').addEventListener('click', () => switchView('pool'));
+window.addEventListener('popstate', () => {
+  const v = (window.location.hash || '#session').replace('#', '');
+  const s = new URLSearchParams(window.location.search).get('session') || '';
+  if (s && s !== SELECTED_SESSION) {
+    SELECTED_SESSION = s;
+    document.getElementById('sessionInp').value = s;
+    loadData(false, true);
+  }
+  if (v && v !== ACTIVE_VIEW) switchView(v, false);
+});
+document.getElementById('miniQuotaJump').addEventListener('click', () => switchView('pool', true));
 document.getElementById('mobileMenuBtn').addEventListener('click', () => {
-  document.getElementById('appSidebar').classList.toggle('mobile-open');
+  if (document.getElementById('appSidebar').classList.contains('mobile-open')) closeMobileSidebar();
+  else openMobileSidebar();
 });
+document.getElementById('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
 
 function updateLiveBtnUI() {
   const b = document.getElementById('liveToggleBtn');
@@ -1946,11 +2051,17 @@ document.getElementById('langSel').addEventListener('change', e => {
   localStorage.setItem('tokgon_lang', LANG);
   applyLang();
 });
-document.getElementById('anonChk').addEventListener('change', () => LAST_DATA && renderAll(LAST_DATA));
+document.getElementById('anonChk').addEventListener('change', () => {
+  if (LAST_DATA) renderAll(LAST_DATA);
+  if (DRAWER_STATE.open) {
+    if (DRAWER_STATE.kind === 'log' && DRAWER_STATE.cachedLog) renderDrawerLogContent(DRAWER_STATE.cachedLog);
+    else if (DRAWER_STATE.kind === 'member') openMemberDrawer(DRAWER_STATE.memberIdx);
+  }
+});
 document.getElementById('liveToggleBtn').addEventListener('click', () => {
   LIVE_ON = !LIVE_ON;
   updateLiveBtnUI();
-  if (LIVE_ON) loadData(true);
+  if (LIVE_ON) loadData(true, true);
 });
 
 setInterval(() => {
@@ -1962,17 +2073,26 @@ setInterval(() => {
   }
 }, 1000);
 
-// Non-blocking 4-second live sync (updates background tables/sidebar smoothly even while Drawer is open!)
-let isFetching = false;
+// Non-blocking 4-second live sync with AbortController so user clicks NEVER get dropped or overwritten!
+let activeSummaryAbort = null;
+let summaryReqSeq = 0;
+
 setInterval(() => {
-  if (LIVE_ON && !document.hidden && !isFetching) {
-    loadData(true);
+  if (LIVE_ON && !document.hidden && !activeSummaryAbort) {
+    loadData(true, false);
   }
 }, 4000);
 
-async function loadData(withSync = false) {
-  if (isFetching) return;
-  isFetching = true;
+async function loadData(withSync = false, forceUser = false) {
+  if (!forceUser && activeSummaryAbort) return;
+  if (forceUser && activeSummaryAbort) {
+    try { activeSummaryAbort.abort(); } catch (_) {}
+    activeSummaryAbort = null;
+  }
+  const ctrl = new AbortController();
+  activeSummaryAbort = ctrl;
+  const seq = ++summaryReqSeq;
+
   try {
     const repo = document.getElementById('repoInp').value.trim();
     const sort = document.getElementById('sortSel').value;
@@ -1985,9 +2105,9 @@ async function loadData(withSync = false) {
       session: sess,
       sync: withSync ? '1' : '0'
     });
-    const res = await fetch('/api/summary?' + qs.toString());
+    const res = await fetch('/api/summary?' + qs.toString(), { signal: ctrl.signal });
     const data = await res.json();
-    if (!data.ok) return;
+    if (seq !== summaryReqSeq || !data.ok) return;
     LAST_DATA = data;
     if (!SELECTED_SESSION && data.inspected_session && data.inspected_session.found) {
       SELECTED_SESSION = data.inspected_session.raw_id;
@@ -1998,7 +2118,7 @@ async function loadData(withSync = false) {
     renderAll(data);
   } catch (_) {
   } finally {
-    isFetching = false;
+    if (activeSummaryAbort === ctrl) activeSummaryAbort = null;
   }
 }
 
@@ -2009,8 +2129,8 @@ function selectSessionToInspect(rawID) {
   document.getElementById('sessionInp').value = SELECTED_SESSION;
   if (SELECTED_SESSION) localStorage.setItem('tokgon_session', SELECTED_SESSION);
   else localStorage.removeItem('tokgon_session');
-  switchView('session');
-  loadData(true);
+  switchView('session', true);
+  loadData(true, true);
 }
 
 document.getElementById('inspectBtn').addEventListener('click', () => {
@@ -2020,11 +2140,12 @@ document.getElementById('sessionInp').addEventListener('keydown', e => {
   if (e.key === 'Enter') selectSessionToInspect(document.getElementById('sessionInp').value);
 });
 document.getElementById('syncBtn').addEventListener('click', async () => {
+  closeMobileSidebar();
   const btn = document.getElementById('syncBtn');
   btn.textContent = t('btnSyncing');
   await fetch('/api/sync', { method: 'POST' });
   btn.textContent = t('btnSync');
-  loadData(false);
+  loadData(false, true);
 });
 
 /* ========================================================================= */
@@ -2050,37 +2171,58 @@ document.getElementById('drawerCloseBtn').addEventListener('click', closeDrawer)
 document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
 
 function stepDrawerRow(delta) {
-  if (!DRAWER_STATE.open || DRAWER_STATE.kind !== 'log') return;
-  const list = DRAWER_STATE.logIdsList || [];
-  const idx = list.indexOf(DRAWER_STATE.logId);
-  if (idx < 0) return;
-  const nextIdx = idx + delta;
-  if (nextIdx >= 0 && nextIdx < list.length) {
-    openLogDrawer(list[nextIdx], list);
+  if (!DRAWER_STATE.open) return;
+  if (DRAWER_STATE.kind === 'log') {
+    const list = DRAWER_STATE.logIdsList || [];
+    const idx = list.indexOf(DRAWER_STATE.logId);
+    if (idx < 0) return;
+    const nextIdx = idx + delta;
+    if (nextIdx >= 0 && nextIdx < list.length) {
+      openLogDrawer(list[nextIdx], list);
+    }
+    return;
+  }
+  if (DRAWER_STATE.kind === 'member' && LAST_DATA && LAST_DATA.inspected_session) {
+    const mems = LAST_DATA.inspected_session.members || [];
+    const nextIdx = DRAWER_STATE.memberIdx + delta;
+    if (nextIdx >= 0 && nextIdx < mems.length) {
+      openMemberDrawer(nextIdx);
+    }
   }
 }
 document.getElementById('drawerPrevBtn').addEventListener('click', () => stepDrawerRow(-1));
 document.getElementById('drawerNextBtn').addEventListener('click', () => stepDrawerRow(1));
 
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (DRAWER_STATE.open) { closeDrawer(); return; }
+    if (document.getElementById('appSidebar').classList.contains('mobile-open')) { closeMobileSidebar(); return; }
+  }
   if (!DRAWER_STATE.open) return;
-  if (e.key === 'Escape') { closeDrawer(); return; }
-  if (DRAWER_STATE.kind === 'log' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+  if ((DRAWER_STATE.kind === 'log' || DRAWER_STATE.kind === 'member') && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
     e.preventDefault();
     stepDrawerRow(e.key === 'ArrowUp' ? -1 : 1);
   }
 });
 
 function updateDrawerNavBtns() {
-  const isLog = DRAWER_STATE.kind === 'log';
   const prevB = document.getElementById('drawerPrevBtn');
   const nextB = document.getElementById('drawerNextBtn');
-  prevB.classList.toggle('hidden', !isLog);
-  nextB.classList.toggle('hidden', !isLog);
-  if (isLog) {
+  if (DRAWER_STATE.kind === 'log') {
+    prevB.classList.remove('hidden');
+    nextB.classList.remove('hidden');
     const idx = (DRAWER_STATE.logIdsList || []).indexOf(DRAWER_STATE.logId);
     prevB.disabled = idx <= 0;
     nextB.disabled = idx < 0 || idx >= DRAWER_STATE.logIdsList.length - 1;
+  } else if (DRAWER_STATE.kind === 'member' && LAST_DATA && LAST_DATA.inspected_session) {
+    const len = (LAST_DATA.inspected_session.members || []).length;
+    prevB.classList.toggle('hidden', len <= 1);
+    nextB.classList.toggle('hidden', len <= 1);
+    prevB.disabled = DRAWER_STATE.memberIdx <= 0;
+    nextB.disabled = DRAWER_STATE.memberIdx >= len - 1;
+  } else {
+    prevB.classList.add('hidden');
+    nextB.classList.add('hidden');
   }
 }
 
@@ -2111,6 +2253,7 @@ function humanAnswerKeyLabel(caller, key, reqObj) {
     if (key === 'stopped_on_error') return t('gateQ_error');
   }
   if (caller === 'rank_context' && reqObj && reqObj.sent_to_model && reqObj.sent_to_model.state_obj && reqObj.sent_to_model.state_obj.files) {
+    if (isAnonMode()) return key;
     const fObj = reqObj.sent_to_model.state_obj.files[key];
     if (fObj && fObj.path) return fObj.path;
   }
@@ -2122,6 +2265,7 @@ function humanAnswerKeyLabel(caller, key, reqObj) {
 }
 
 function renderDrawerLogContent(rec) {
+  const masked = isAnonMode();
   const rtInfo = formatRouteDisplay(rec);
   const savPct = rec.raw_tokens > 0 && rec.tokens_saved > 0
     ? ((rec.tokens_saved * 100) / rec.raw_tokens).toFixed(1)
@@ -2139,8 +2283,10 @@ function renderDrawerLogContent(rec) {
     : (reqObj && reqObj.state_obj ? reqObj.state_obj : null);
 
   let inputSectionsHTML = '';
-  let plainCopyIn = rec.input_preview || rec.request_payload || '';
-  if (rec.caller === 'rank_context' && reqObj) {
+  let plainCopyIn = masked ? t('hiddenPrompt') : (rec.input_preview || rec.request_payload || '');
+  if (masked) {
+    inputSectionsHTML = `<div class="io-text" style="color:var(--text-muted);">${esc(t('hiddenPrompt'))}</div>`;
+  } else if (rec.caller === 'rank_context' && reqObj) {
     const q = reqObj.query || (stateObj && stateObj.task_query) || '-';
     const repo = reqObj.repo_root || '-';
     const cands = reqObj.total_candidates || 0;
@@ -2232,8 +2378,16 @@ function renderDrawerLogContent(rec) {
   }
 
   let outputSectionsHTML = '';
-  let plainCopyOut = rec.output_preview || rec.response_payload || '';
-  if (rec.caller === 'rank_context') {
+  let plainCopyOut = masked ? t('hiddenPrompt') : (rec.output_preview || rec.response_payload || '');
+  if (masked) {
+    if (rec.caller === 'stop_gate') {
+      const gv = (respObj && respObj.gate_verdict) || {};
+      const isPass = String(gv.verdict || rec.answer_summary || 'pass').toLowerCase() !== 'incomplete';
+      outputSectionsHTML += `<div style="font-weight:700;font-size:13.5px;color:${isPass ? 'var(--brand)' : 'var(--clef)'};">${esc(isPass ? t('gatePassBanner') : t('gateFailBanner'))}</div>`;
+    } else {
+      outputSectionsHTML += `<div class="io-text" style="color:var(--text-muted);">${esc(t('hiddenPrompt'))}</div>`;
+    }
+  } else if (rec.caller === 'rank_context') {
     const fullText = respObj && respObj.filtered_output ? respObj.filtered_output : '';
     const rankedFiles = respObj && respObj.ranking_result && Array.isArray(respObj.ranking_result.ranked_files)
       ? respObj.ranking_result.ranked_files : [];
@@ -2324,7 +2478,7 @@ function renderDrawerLogContent(rec) {
     outputSectionsHTML = `<div class="io-text">${esc(localizePreviewStr(rec.output_preview || rec.human_summary || rec.answer_summary || 'OK'))}</div>`;
   }
 
-  const rawCombined = JSON.stringify({
+  const rawCombined = masked ? t('hiddenPrompt') : JSON.stringify({
     request: reqObj || rec.request_payload || null,
     response: respObj || rec.response_payload || null
   }, null, 2);
@@ -2365,6 +2519,9 @@ function openMemberDrawer(idx) {
   DRAWER_STATE = { open: true, kind: 'member', logId: 0, logIdsList: [], memberIdx: idx };
   updateDrawerNavBtns();
   openDrawerShell();
+  document.querySelectorAll('tr[data-member-idx]').forEach(tr => {
+    tr.classList.toggle('row-active', Number(tr.getAttribute('data-member-idx')) === idx);
+  });
 
   const roleLabel = m.role === 'coordinator' ? t('roleCoord') : (m.role === 'main' ? t('roleMain') : m.role);
   document.getElementById('drawerTitle').textContent = t('dwMemberTitle', { role: roleLabel });
@@ -2427,13 +2584,16 @@ function renderSessionView(data) {
   const mainEl = document.getElementById('sessionMainContent');
   const activeList = data.active_conversations || [];
   const ins = data.inspected_session || {};
+  const masked = isAnonMode();
 
   document.getElementById('navActiveCount').textContent = String(activeList.length);
 
   setHTML(chipsEl, activeList.map(c => {
-    const isSel = ins.found && ins.root_session_id === c.session_id;
+    const isSel = ins.found && (ins.root_session_id === c.session_id || ins.parent_session_id === c.session_id || ins.raw_id === c.raw_id || ins.parent_raw_id === c.raw_id);
     const shortID = (c.raw_id || '').slice(0, 8);
-    const label = stripPromptXmlClient(c.title) || maskRepo(c.repo_name) || shortID;
+    const label = masked
+      ? `${maskRepo(c.repo_name, true)} · ${shortID}`
+      : (stripPromptXmlClient(c.title) || maskRepo(c.repo_name) || shortID);
     const dotCol = c.tokgon_calls > 0 ? 'var(--brand)' : '#52525b';
     const memTag = c.member_count > 1 ? `<span class="badge b-muted">${esc(t('membersBadge', { n: c.member_count }))}</span>` : '';
     return `
@@ -2505,8 +2665,8 @@ function renderSessionView(data) {
                 <td class="mono" style="white-space:nowrap;color:var(--text-muted);">${esc(fmtLocalTime(c.created_at))}</td>
                 <td style="font-weight:600;color:var(--text-main);white-space:nowrap;">${esc(humanTaskName(c.caller))}</td>
                 <td style="white-space:nowrap;"><span class="badge ${rt.cls}">${esc(rt.label)}</span></td>
-                <td><div class="cell-trunc">${esc(localizePreviewStr(c.input_preview || c.question_summary || '-'))}</div></td>
-                <td><div class="cell-trunc" style="display:inline-block;vertical-align:middle;">${esc(localizePreviewStr(c.output_preview || c.human_summary || c.answer_summary || '-'))}</div>${savChip}</td>
+                <td><div class="cell-trunc">${esc(maskPreviewIfAnon(c.input_preview || c.question_summary || '-', false))}</div></td>
+                <td><div class="cell-trunc" style="display:inline-block;vertical-align:middle;">${esc(maskPreviewIfAnon(c.output_preview || c.human_summary || c.answer_summary || '-', true))}</div>${savChip}</td>
                 <td class="num mono" style="white-space:nowrap;">${c.cache_hit ? '0 ms' : c.latency_ms + ' ms'}</td>
               </tr>
             `;
@@ -2516,7 +2676,6 @@ function renderSessionView(data) {
     </div>
   ` : `<div style="padding:18px 4px;color:var(--text-muted);font-size:13px;">${esc(t('emptySessCalls'))}</div>`;
 
-  const masked = document.getElementById('anonChk').checked;
   const rootIn = masked ? t('hiddenPrompt') : (stripPromptXmlClient(ins.root_prompt) || t('dwMemNoPrompt'));
   const rootOut = masked ? t('hiddenPrompt') : (localizeStopSummary(ins.root_output) || t('dwMemNoOutput'));
 
@@ -2536,7 +2695,6 @@ function renderSessionView(data) {
         <thead>
           <tr>
             <th>${esc(t('thMember'))}</th>
-            <th>Model</th>
             <th>${esc(t('thActiveAgo'))}</th>
             <th class="num">${esc(t('thSteps'))}</th>
             <th class="num">${esc(t('thTokgonCalls'))}</th>
@@ -2553,13 +2711,13 @@ function renderSessionView(data) {
             const callCell = mCalls > 0
               ? `<span class="badge b-brand">✓ ${mCalls}${m.tokens_saved > 0 ? ' (-' + fmtNum(m.tokens_saved) + ')' : ''}</span>`
               : `<span style="color:var(--text-muted);">0</span>`;
+            const isMemAct = DRAWER_STATE.open && DRAWER_STATE.kind === 'member' && DRAWER_STATE.memberIdx === idx;
             return `
-              <tr class="row-click" data-member-idx="${idx}">
-                <td style="white-space:nowrap;">
-                  <b style="color:var(--text-main);">${esc(roleLabel)}</b>
-                  <span class="mono" style="color:var(--text-muted);margin-left:6px;">${esc((m.raw_id || '').slice(0, 8))}</span>
+              <tr class="row-click ${isMemAct ? 'row-active' : ''}" data-member-idx="${idx}">
+                <td>
+                  <div style="max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--text-main);" title="${esc(roleLabel)}">${esc(roleLabel)}</div>
+                  <div class="mono" style="font-size:11px;color:var(--text-muted);max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc((m.raw_id || '').slice(0, 8))} · ${esc(m.model || '-')}</div>
                 </td>
-                <td class="mono" style="color:var(--text-muted);">${esc(m.model || '-')}</td>
                 <td style="white-space:nowrap;">${esc(fmtAgo(m.last_active_sec))}</td>
                 <td class="num">${m.assistant_steps || 0}</td>
                 <td class="num">${callCell}</td>
@@ -2575,6 +2733,16 @@ function renderSessionView(data) {
     </div>
   `;
 
+  const sk2SubTxt = (ins.session_compression_pct || 0) > 0
+    ? t('sk2Sub', { pct: (ins.session_compression_pct || 0).toFixed(1) })
+    : ((ins.tokens_saved_by_tokgon || 0) > 0 ? t('sk2SubDirect') : t('sk2Sub', { pct: '0.0' }));
+  const sessTitleClean = masked
+    ? `${maskRepo(ins.repo_name, true)} · ${t('hiddenPrompt')}`
+    : (stripPromptXmlClient(ins.title) || ins.raw_id);
+  const backParentBtn = ins.parent_raw_id
+    ? `<button type="button" class="btn-sm btn-ghost" data-parent-sid="${esc(ins.parent_raw_id)}">${esc(t('btnBackParent', { id: ins.parent_raw_id.slice(0, 8) }))}</button>`
+    : '';
+
   setHTML(mainEl, `
     ${verdictStrip}
 
@@ -2587,7 +2755,7 @@ function renderSessionView(data) {
       <div class="card">
         <div class="kpi-label">${esc(t('sk2'))}</div>
         <div class="kpi-val accent">${fmtNum(ins.tokens_saved_by_tokgon || 0)}</div>
-        <div class="kpi-sub">${esc(t('sk2Sub', { pct: (ins.session_compression_pct || 0).toFixed(1) }))}</div>
+        <div class="kpi-sub">${esc(sk2SubTxt)}</div>
       </div>
       <div class="card">
         <div class="kpi-label">${esc(t('sk3'))}</div>
@@ -2603,9 +2771,10 @@ function renderSessionView(data) {
 
     <div class="card">
       <div class="card-hdr">
-        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
+          ${backParentBtn}
           <span class="badge ${agentBadgeCls(ins.agent)}">${esc(agentLabel(ins.agent))}</span>
-          <b style="color:var(--text-main);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:460px;">${esc(stripPromptXmlClient(ins.title) || ins.raw_id)}</b>
+          <b style="color:var(--text-main);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:420px;">${esc(sessTitleClean)}</b>
           <span class="mono" style="color:var(--text-muted);">${esc((ins.raw_id || '').slice(0, 8))}</span>
         </div>
         <div class="segmented">
@@ -2624,6 +2793,11 @@ document.getElementById('activeConvChips').addEventListener('click', e => {
 });
 
 document.getElementById('sessionMainContent').addEventListener('click', e => {
+  const parentBtn = e.target.closest('[data-parent-sid]');
+  if (parentBtn) {
+    selectSessionToInspect(parentBtn.getAttribute('data-parent-sid'));
+    return;
+  }
   const subBtn = e.target.closest('[data-sess-sub]');
   if (subBtn) {
     SESS_SUBTAB = subBtn.getAttribute('data-sess-sub');
@@ -2718,7 +2892,7 @@ function renderLogsView(data) {
           <div class="bar-track" style="height:4px;margin-top:3px;"><div class="bar-fill" style="width:${pct > 0 ? Math.max(4, pct) : 0}%;background:${barCol};"></div></div>
         </td>
         <td class="num mono">${r.avg_latency_ms > 0 ? r.avg_latency_ms + ' ms' : (r.tier_kind === 'cache' ? '0 ms' : '—')}</td>
-        <td class="num mono" style="color:${r.tokens_saved > 0 ? 'var(--brand)' : 'var(--text-muted)'};">${r.tokens_saved > 0 ? '-' + fmtNum(r.tokens_saved) : '0'}</td>
+        <td class="num mono" style="color:${r.tokens_saved > 0 ? 'var(--brand)' : 'var(--text-muted)'};">${r.tokens_saved > 0 ? fmtNum(r.tokens_saved) : '0'}</td>
       </tr>
     `;
   }).join(''));
@@ -2800,8 +2974,8 @@ function renderLogsTableOnly(data) {
         <td style="white-space:nowrap;">${sessCell}</td>
         <td style="font-weight:600;color:var(--text-main);white-space:nowrap;">${esc(humanTaskName(l.caller))}</td>
         <td style="white-space:nowrap;"><span class="badge ${rt.cls}">${esc(rt.label)}</span></td>
-        <td><div class="cell-trunc">${esc(localizePreviewStr(l.input_preview || l.question_summary || '-'))}</div></td>
-        <td><div class="cell-trunc" style="display:inline-block;vertical-align:middle;">${esc(localizePreviewStr(l.output_preview || l.human_summary || l.answer_summary || '-'))}</div>${savChip}</td>
+        <td><div class="cell-trunc">${esc(maskPreviewIfAnon(l.input_preview || l.question_summary || '-', false))}</div></td>
+        <td><div class="cell-trunc" style="display:inline-block;vertical-align:middle;">${esc(maskPreviewIfAnon(l.output_preview || l.human_summary || l.answer_summary || '-', true))}</div>${savChip}</td>
         <td class="num mono" style="white-space:nowrap;">${l.cache_hit ? '0 ms' : l.latency_ms + ' ms'}</td>
       </tr>
     `;
@@ -3054,23 +3228,25 @@ function renderHistoryView(data) {
     </tr>
   `).join(''));
 
-  const masked = document.getElementById('anonChk').checked;
+  const masked = isAnonMode();
   setHTML('sessBody', (data.top_sessions || []).map(s => {
     const rawSid = (s.session_id || '').replace(/^(agy:|claude:|codex:)/, '');
     const promptClean = masked ? t('hiddenPrompt') : (stripPromptXmlClient(s.session_title || s.last_user_prompt) || '-');
     return `
       <tr class="row-click" data-sid="${esc(rawSid)}">
-        <td style="white-space:nowrap;color:var(--text-muted);">${esc(fmtLocalDateTime(s.started_at))}</td>
-        <td style="white-space:nowrap;"><span class="link-txt mono">${esc(rawSid.slice(0, 8))}</span></td>
         <td style="white-space:nowrap;">
-          <span class="badge ${agentBadgeCls(s.agent)}">${esc(agentLabel(s.agent))}</span>
-          <span class="mono" style="color:var(--text-muted);margin-left:5px;">${esc(s.model || '-')}</span>
+          <div style="color:var(--text-muted);font-size:12px;">${esc(fmtLocalDateTime(s.started_at))}</div>
+          <div class="link-txt mono" style="font-size:12px;">${esc(rawSid.slice(0, 8))}</div>
         </td>
-        <td>${esc(maskRepo(s.repo_name))}</td>
+        <td>
+          <div><span class="badge ${agentBadgeCls(s.agent)}">${esc(agentLabel(s.agent))}</span></div>
+          <div class="mono" style="color:var(--text-muted);font-size:11px;max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;">${esc(s.model || '-')}</div>
+        </td>
+        <td><div style="max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(maskRepo(s.repo_name))}</div></td>
         <td class="num">${s.tokgon_calls > 0 ? `<span class="badge b-brand">✓ ${s.tokgon_calls}</span>` : '<span style="color:var(--text-muted);">0</span>'}</td>
         <td class="num" style="color:var(--text-main);">${fmtNum(s.input_tokens)}</td>
         <td class="num">${fmtNum(s.cache_read_tokens)}</td>
-        <td><div class="cell-trunc">${esc(promptClean)}</div></td>
+        <td><div class="cell-trunc" style="max-width:185px;">${esc(promptClean)}</div></td>
       </tr>
     `;
   }).join(''));
@@ -3098,14 +3274,14 @@ document.getElementById('periodSeg').addEventListener('click', e => {
   if (!b) return;
   PERIOD_DAYS = b.dataset.days;
   document.querySelectorAll('#periodSeg .seg-btn').forEach(x => x.classList.toggle('active', x === b));
-  loadData(false);
+  loadData(false, true);
 });
 document.getElementById('agentSeg').addEventListener('click', e => {
   const b = e.target.closest('.seg-btn[data-agent]');
   if (!b) return;
   FILTER_AGENT = b.dataset.agent;
   document.querySelectorAll('#agentSeg .seg-btn').forEach(x => x.classList.toggle('active', x === b));
-  loadData(false);
+  loadData(false, true);
 });
 document.getElementById('histSubSeg').addEventListener('click', e => {
   const b = e.target.closest('.seg-btn[data-hsub]');
@@ -3116,11 +3292,20 @@ document.getElementById('histSubSeg').addEventListener('click', e => {
   document.getElementById('histReposPane').classList.toggle('hidden', HIST_SUBTAB !== 'repos');
   document.getElementById('sortSel').classList.toggle('hidden', HIST_SUBTAB !== 'sessions');
 });
-document.getElementById('sortSel').addEventListener('change', () => loadData(false));
+document.getElementById('sortSel').addEventListener('change', () => loadData(false, true));
+function updateClearRepoBtn() {
+  document.getElementById('clearRepoBtn').classList.toggle('hidden', !document.getElementById('repoInp').value.trim());
+}
 let repoTimer;
 document.getElementById('repoInp').addEventListener('input', () => {
+  updateClearRepoBtn();
   clearTimeout(repoTimer);
-  repoTimer = setTimeout(() => loadData(false), 240);
+  repoTimer = setTimeout(() => loadData(false, true), 240);
+});
+document.getElementById('clearRepoBtn').addEventListener('click', () => {
+  document.getElementById('repoInp').value = '';
+  updateClearRepoBtn();
+  loadData(false, true);
 });
 document.getElementById('sessBody').addEventListener('click', e => {
   const tr = e.target.closest('tr[data-sid]');
@@ -3131,12 +3316,13 @@ document.getElementById('repoBody').addEventListener('click', e => {
   if (!tr) return;
   const name = tr.getAttribute('data-repo-filter') || '';
   document.getElementById('repoInp').value = name.startsWith('(') ? '' : name;
+  updateClearRepoBtn();
   HIST_SUBTAB = 'sessions';
   document.querySelectorAll('#histSubSeg .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.hsub === 'sessions'));
   document.getElementById('histSessionsPane').classList.remove('hidden');
   document.getElementById('histReposPane').classList.add('hidden');
   document.getElementById('sortSel').classList.remove('hidden');
-  loadData(false);
+  loadData(false, true);
 });
 
 document.getElementById('toggleFlexCardBtn').addEventListener('click', () => {
@@ -3226,7 +3412,13 @@ document.getElementById('savingsBtn').addEventListener('click', async () => {
     const data = await res.json();
     if (data.ok && data.savings) {
       const s = data.savings;
-      sumEl.innerHTML = `<b>${s.log_samples}</b> logs: <b>${fmtNum(s.log_baseline_tokens)}</b> &rarr; <b>${fmtNum(s.log_after_with_overhead)}</b> tok (<b style="color:var(--brand);">-${s.log_net_savings_pct.toFixed(1)}%</b> · Recall: <b>${s.log_avg_error_recall_pct.toFixed(1)}%</b>)`;
+      sumEl.innerHTML = t('savResultFmt', {
+        n: s.log_samples,
+        raw: fmtNum(s.log_baseline_tokens),
+        after: fmtNum(s.log_after_with_overhead),
+        pct: s.log_net_savings_pct.toFixed(1),
+        rec: s.log_avg_error_recall_pct.toFixed(1)
+      });
       document.getElementById('savingsTable').classList.remove('hidden');
       setHTML('savingsBody', (s.log_cases || []).map(c => `
         <tr>
@@ -3235,7 +3427,7 @@ document.getElementById('savingsBtn').addEventListener('click', async () => {
           <td class="mono">${esc(c.provider)}</td>
           <td class="num">${fmtNum(c.raw_tokens)}</td>
           <td class="num">${fmtNum(c.filtered_tokens + c.mcp_overhead)}</td>
-          <td class="num" style="color:var(--brand);font-weight:700;">-${c.net_savings_pct.toFixed(1)}% (${fmtNum(c.net_tokens_saved)})</td>
+          <td class="num" style="color:var(--brand);font-weight:700;">${c.net_savings_pct.toFixed(1)}% (${fmtNum(c.net_tokens_saved)})</td>
           <td class="num">${c.error_recall_pct.toFixed(0)}%</td>
           <td class="num mono">${c.latency_ms} ms</td>
         </tr>
@@ -3257,21 +3449,29 @@ document.getElementById('replayBtn').addEventListener('click', async () => {
     const data = await res.json();
     if (data.ok && data.replay) {
       const r = data.replay;
-      sumEl.innerHTML = `<b>${r.samples_tested}</b> sessions (${r.elapsed_ms} ms) · Agreement: <b>${r.agreement_pct.toFixed(1)}%</b>`;
+      sumEl.innerHTML = t('repResultFmt', {
+        n: r.samples_tested,
+        ms: r.elapsed_ms,
+        pct: r.agreement_pct.toFixed(1)
+      });
       document.getElementById('replayTable').classList.remove('hidden');
-      setHTML('replayBody', (r.cases || []).map(c => `
-        <tr>
-          <td class="mono">${esc(c.session_id.slice(0, 14))}</td>
-          <td>${esc(c.agent)}</td>
-          <td>${esc(maskRepo(c.repo_name))}</td>
-          <td class="num">${c.code_files_edited}</td>
-          <td class="num">${c.verify_cmds_run}</td>
-          <td style="color:${c.local_verdict === 'incomplete' ? 'var(--clef)' : 'var(--brand)'};font-weight:600;">${esc(c.local_verdict)}</td>
-          <td style="color:${c.cloud_verdict === 'incomplete' ? 'var(--clef)' : 'var(--brand)'};">${c.cloud_available ? esc(c.cloud_verdict) : '—'}</td>
-          <td class="num mono">${c.cloud_available ? c.cloud_latency_ms + ' ms' : '<1 ms'}</td>
-          <td>${esc(c.reason || 'OK')}</td>
-        </tr>
-      `).join(''));
+      setHTML('replayBody', (r.cases || []).map(c => {
+        const locLbl = c.local_verdict === 'incomplete' ? t('verdictInc') : t('verdictPass');
+        const cldLbl = c.cloud_verdict === 'incomplete' ? t('verdictInc') : t('verdictPass');
+        return `
+          <tr>
+            <td class="mono">${esc(c.session_id.slice(0, 14))}</td>
+            <td>${esc(agentLabel(c.agent))}</td>
+            <td>${esc(maskRepo(c.repo_name))}</td>
+            <td class="num">${c.code_files_edited}</td>
+            <td class="num">${c.verify_cmds_run}</td>
+            <td style="color:${c.local_verdict === 'incomplete' ? 'var(--clef)' : 'var(--brand)'};font-weight:600;">${esc(locLbl)}</td>
+            <td style="color:${c.cloud_verdict === 'incomplete' ? 'var(--clef)' : 'var(--brand)'};">${c.cloud_available ? esc(cldLbl) : '—'}</td>
+            <td class="num mono">${c.cloud_available ? c.cloud_latency_ms + ' ms' : '<1 ms'}</td>
+            <td>${esc(localizeReplayReason(c.reason))}</td>
+          </tr>
+        `;
+      }).join(''));
     }
   } finally {
     btn.disabled = false;
@@ -3306,7 +3506,7 @@ document.getElementById('pgRunBtn').addEventListener('click', async () => {
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <span class="badge ${rt.cls}">${esc(rt.full)}</span>
-          <span class="mono" style="color:var(--text-sec);">YES Prob: <b style="color:var(--brand);font-size:15px;">${esc(prob)}</b> · ${rp.cache_hit ? '0 ms' : rp.latency_ms + ' ms'} · ${rp.input_tokens || 0} tok</span>
+          <span class="mono" style="color:var(--text-sec);">${esc(t('pgYesProb'))}: <b style="color:var(--brand);font-size:15px;">${esc(prob)}</b> · ${rp.cache_hit ? '0 ms' : rp.latency_ms + ' ms'} · ${rp.input_tokens || 0} tok</span>
         </div>
       `;
     }
