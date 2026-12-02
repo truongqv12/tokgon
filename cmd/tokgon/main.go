@@ -811,6 +811,9 @@ func cmdFilterLog(args []string) {
 
 	_, st, eng := openApp()
 	defer st.Close()
+	if strings.TrimSpace(*sessionID) == "" {
+		_, _ = indexer.SyncAll(st, false)
+	}
 
 	res, err := logfilter.Compress(context.Background(), logfilter.Options{
 		Text:      inlineText,
@@ -852,6 +855,9 @@ func cmdRankContext(args []string) {
 
 	_, st, eng := openApp()
 	defer st.Close()
+	if strings.TrimSpace(*sessionID) == "" {
+		_, _ = indexer.SyncAll(st, false)
+	}
 
 	res, err := contextrank.RankWithOptions(context.Background(), contextrank.RankOptions{
 		RepoRoot:  *repo,

@@ -142,6 +142,7 @@ func SyncAll(st *store.Store, force bool) (SyncSummary, error) {
 	if len(agyLinks) > 0 {
 		_ = st.ApplySubagentLinks(agyLinks)
 	}
+	_ = st.BackfillUnlinkedDecisionLogs()
 	sum.ElapsedMs = time.Since(start).Milliseconds()
 	return sum, nil
 }

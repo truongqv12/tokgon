@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -78,10 +80,13 @@ func ParseAntigravitySession(convID, path string, fi os.FileInfo) (store.Session
 		case "USER_INPUT":
 			var txt string
 			if err := json.Unmarshal(st.Content, &txt); err == nil {
-				txt = strings.TrimSpace(txt)
-				if txt != "" {
+				hadSummaryOnly := strings.Contains(txt, "<CONTEXT_SUMMARY>") && !strings.Contains(txt, "<USER_REQUEST>")
+				txt = stripAntigravityPromptXML(txt)
+				if txt != "" && !hadSummaryOnly {
 					rec.UserTurns++
-					rec.LastUserPrompt = redact.CleanAndTruncate(txt, 800)
+					if rec.LastUserPrompt == "" || len([]rune(txt)) >= 10 {
+						rec.LastUserPrompt = redact.CleanAndTruncate(txt, 800)
+					}
 				}
 			}
 
@@ -114,6 +119,18 @@ func ParseAntigravitySession(convID, path string, fi os.FileInfo) (store.Session
 			}
 
 		case "GENERIC":
+			// Parse verified token savings reported by [Tokgon ...] CLI/MCP tool outputs
+			if len(st.Content) > 0 {
+				var outTxt string
+				if json.Unmarshal(st.Content, &outTxt) != nil {
+					outTxt = string(st.Content)
+				}
+				if m := tokgonOutputSavedRegex.FindStringSubmatch(outTxt); len(m) == 2 {
+					if saved, err := strconv.ParseInt(m[1], 10, 64); err == nil && saved > 0 {
+						rec.TokgonTokensSaved += saved
+					}
+				}
+			}
 			// Tool outputs in transcript.jsonl (notice truncated_fields marks >4KB outputs!)
 			if len(st.TruncatedFields) > 0 || len(st.Content) >= LargeOutputBytesThreshold {
 				rec.LargeOutputs++
@@ -241,4 +258,23 @@ func classifyAgyTool(name string, rawArgs json.RawMessage, rec *store.SessionRec
 			rec.TokgonCalls++
 		}
 	}
+}
+
+var (
+	tokgonOutputSavedRegex = regexp.MustCompile(`(?i)\[Tokgon [^\]]*?~(\d+)\s+(?:read\s+)?tokens\s+(?:saved|avoided)`)
+	agySystemBlocksRegex   = regexp.MustCompile(`(?is)<(CONTEXT_SUMMARY|ADDITIONAL_METADATA|USER_SETTINGS_CHANGE|EPHEMERAL_MESSAGE|TASK_NOTIFICATION)\b[^>]*>.*?</(CONTEXT_SUMMARY|ADDITIONAL_METADATA|USER_SETTINGS_CHANGE|EPHEMERAL_MESSAGE|TASK_NOTIFICATION)>`)
+)
+
+func stripAntigravityPromptXML(raw string) string {
+	s := agySystemBlocksRegex.ReplaceAllString(raw, "")
+	if openIdx := strings.LastIndex(s, "<USER_REQUEST>"); openIdx >= 0 {
+		inner := s[openIdx+len("<USER_REQUEST>"):]
+		if closeIdx := strings.Index(inner, "</USER_REQUEST>"); closeIdx >= 0 {
+			inner = inner[:closeIdx]
+		}
+		s = inner
+	}
+	s = strings.ReplaceAll(s, "<USER_REQUEST>", "")
+	s = strings.ReplaceAll(s, "</USER_REQUEST>", "")
+	return strings.TrimSpace(s)
 }

@@ -22,6 +22,7 @@ type SessionRecord struct {
 	WorkerRole         string  `json:"worker_role,omitempty"`
 	SessionTitle       string  `json:"session_title,omitempty"`
 	TokgonCalls        int     `json:"tokgon_calls"`
+	TokgonTokensSaved  int64   `json:"tokgon_tokens_saved,omitempty"`
 	RepoPath           string  `json:"repo_path"`
 	RepoName           string  `json:"repo_name"`
 	Model              string  `json:"model"`
@@ -252,6 +253,7 @@ CREATE INDEX IF NOT EXISTS idx_decision_logs_created ON decision_logs(created_at
 		`ALTER TABLE sessions ADD COLUMN worker_role TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE sessions ADD COLUMN session_title TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE sessions ADD COLUMN tokgon_calls INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE sessions ADD COLUMN tokgon_tokens_saved INTEGER NOT NULL DEFAULT 0`,
 		`ALTER TABLE decision_logs ADD COLUMN session_id TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE decision_logs ADD COLUMN human_summary TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE decision_logs ADD COLUMN tokens_saved INTEGER NOT NULL DEFAULT 0`,
@@ -290,7 +292,7 @@ func (s *Store) UpsertSessionsBatch(recs []SessionRecord) error {
 	}
 	stmt, err := tx.Prepare(`
 INSERT INTO sessions (
-	session_id, agent, is_subagent, parent_session_id, worker_role, session_title, tokgon_calls,
+	session_id, agent, is_subagent, parent_session_id, worker_role, session_title, tokgon_calls, tokgon_tokens_saved,
 	repo_path, repo_name, model,
 	started_at, ended_at, duration_sec, user_turns, assistant_steps,
 	input_tokens, cache_read_tokens, cache_write_tokens, output_tokens, thinking_tokens,
@@ -299,7 +301,7 @@ INSERT INTO sessions (
 	large_outputs, large_output_tokens, last_user_prompt, stop_summary,
 	source_file, file_mtime_unix, file_size_bytes
 ) VALUES (
-	?,?,?,?,?,?,?, ?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?
+	?,?,?,?,?,?,?,?, ?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?
 ) ON CONFLICT(session_id) DO UPDATE SET
 	agent=excluded.agent,
 	is_subagent=CASE WHEN excluded.is_subagent=1 THEN 1 ELSE sessions.is_subagent END,
@@ -307,6 +309,7 @@ INSERT INTO sessions (
 	worker_role=CASE WHEN excluded.worker_role!='' THEN excluded.worker_role ELSE sessions.worker_role END,
 	session_title=CASE WHEN excluded.session_title!='' THEN excluded.session_title ELSE sessions.session_title END,
 	tokgon_calls=excluded.tokgon_calls,
+	tokgon_tokens_saved=excluded.tokgon_tokens_saved,
 	repo_path=excluded.repo_path,
 	repo_name=excluded.repo_name,
 	model=excluded.model,
@@ -350,7 +353,7 @@ INSERT INTO sessions (
 			sub = 1
 		}
 		_, err := stmt.Exec(
-			r.SessionID, r.Agent, sub, r.ParentSessionID, r.WorkerRole, r.SessionTitle, r.TokgonCalls,
+			r.SessionID, r.Agent, sub, r.ParentSessionID, r.WorkerRole, r.SessionTitle, r.TokgonCalls, r.TokgonTokensSaved,
 			r.RepoPath, r.RepoName, r.Model,
 			r.StartedAt, r.EndedAt, r.DurationSec, r.UserTurns, r.AssistantSteps,
 			r.InputTokens, r.CacheReadTokens, r.CacheWriteTokens, r.OutputTokens, r.ThinkingTokens,
@@ -611,6 +614,11 @@ FROM sessions %s`, where)
 
 	_ = s.db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN verdict='incomplete' THEN 1 ELSE 0 END), 0) FROM gate_events WHERE mode IN ('shadow','active')`).Scan(&st.GateChecks, &st.GateFlagged)
 	_ = s.db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(tokens_saved), 0) FROM log_filter_events`).Scan(&st.LogFilterRuns, &st.LogTokensSaved)
+	var sessSaved int64
+	_ = s.db.QueryRow(`SELECT COALESCE(SUM(tokgon_tokens_saved), 0) FROM sessions`).Scan(&sessSaved)
+	if sessSaved > st.LogTokensSaved {
+		st.LogTokensSaved = sessSaved
+	}
 	st.TodayNeurons, _, _, _ = s.GetTodayNeurons()
 	return st, nil
 }
@@ -1303,6 +1311,23 @@ WHERE parent_session_id != '' AND repo_name = ''
 }
 
 // ResolveActiveSessionForPath maps a working directory (including Antigravity swarm worktrees) to the active session_id.
+func (s *Store) BackfillUnlinkedDecisionLogs() error {
+	_, err := s.db.Exec(`
+UPDATE decision_logs
+SET session_id = COALESCE((
+	SELECT sess.session_id
+	FROM sessions sess
+	WHERE sess.tokgon_calls > 0
+	  AND sess.started_at != ''
+	  AND CAST(strftime('%s', decision_logs.created_at) AS INTEGER) >= CAST(strftime('%s', sess.started_at) AS INTEGER) - 15
+	  AND CAST(strftime('%s', decision_logs.created_at) AS INTEGER) <= CAST(strftime('%s', sess.ended_at) AS INTEGER) + 120
+	ORDER BY sess.is_subagent ASC, ABS(CAST(strftime('%s', decision_logs.created_at) AS INTEGER) - CAST(strftime('%s', sess.started_at) AS INTEGER)) ASC
+	LIMIT 1
+), '')
+WHERE is_synthetic = 0 AND session_id = ''`)
+	return err
+}
+
 func (s *Store) ResolveActiveSessionForPath(cwd string) string {
 	clean := filepath.ToSlash(strings.TrimSpace(cwd))
 	if clean == "" {
@@ -1422,14 +1447,19 @@ type SessionMemberDetail struct {
 	Role           string  `json:"role"`
 	IsCoordinator  bool    `json:"is_coordinator"`
 	Model          string  `json:"model"`
+	StartedAt      string  `json:"started_at"`
+	EndedAt        string  `json:"ended_at"`
 	AssistantSteps int     `json:"assistant_steps"`
 	ToolCalls      int     `json:"tool_calls"`
+	FileEdits      int     `json:"file_edits"`
+	TestRuns       int     `json:"test_runs"`
 	TokgonCalls    int     `json:"tokgon_calls"`
 	RouterCalls    int     `json:"router_calls"`
 	TokensSaved    int64   `json:"tokens_saved"`
 	InputTokens    int64   `json:"input_tokens"`
 	CacheRead      int64   `json:"cache_read_tokens"`
 	OutputTokens   int64   `json:"output_tokens"`
+	EstCostUSD     float64 `json:"est_api_cost_usd"`
 	CacheHitPct    float64 `json:"cache_hit_pct"`
 	LargeOutputs   int     `json:"large_outputs"`
 	LargeTokens    int64   `json:"large_output_tokens"`
@@ -1437,6 +1467,7 @@ type SessionMemberDetail struct {
 	ReworkEdits    int     `json:"rework_edits"`
 	LastActiveSec  int64   `json:"last_active_sec"`
 	LastPrompt     string  `json:"last_prompt"`
+	FullPrompt     string  `json:"full_prompt"`
 }
 
 type InspectedConversation struct {
@@ -1534,9 +1565,9 @@ LIMIT 1`, q, raw, raw, raw, raw, q, raw, raw, raw).Scan(&matchedID, &parentID)
 	res.RawID = stripSessionPrefix(rootID)
 
 	rows, err := s.db.Query(`
-SELECT session_id, agent, is_subagent, parent_session_id, worker_role, session_title, tokgon_calls,
+SELECT session_id, agent, is_subagent, parent_session_id, worker_role, session_title, tokgon_calls, tokgon_tokens_saved,
        repo_path, repo_name, model, started_at, ended_at, user_turns, assistant_steps,
-       input_tokens, cache_read_tokens, output_tokens, est_api_cost_usd, tool_calls,
+       input_tokens, cache_read_tokens, output_tokens, est_api_cost_usd, tool_calls, file_edits, test_runs,
        duplicate_file_reads, rework_edits, large_outputs, large_output_tokens,
        last_user_prompt, file_mtime_unix
 FROM sessions
@@ -1557,9 +1588,9 @@ ORDER BY CASE WHEN session_id = ? THEN 0 ELSE 1 END, worker_role ASC, started_at
 	for rows.Next() {
 		var r SessionRecord
 		var sub int
-		if err := rows.Scan(&r.SessionID, &r.Agent, &sub, &r.ParentSessionID, &r.WorkerRole, &r.SessionTitle, &r.TokgonCalls,
+		if err := rows.Scan(&r.SessionID, &r.Agent, &sub, &r.ParentSessionID, &r.WorkerRole, &r.SessionTitle, &r.TokgonCalls, &r.TokgonTokensSaved,
 			&r.RepoPath, &r.RepoName, &r.Model, &r.StartedAt, &r.EndedAt, &r.UserTurns, &r.AssistantSteps,
-			&r.InputTokens, &r.CacheReadTokens, &r.OutputTokens, &r.EstAPICostUSD, &r.ToolCalls,
+			&r.InputTokens, &r.CacheReadTokens, &r.OutputTokens, &r.EstAPICostUSD, &r.ToolCalls, &r.FileEdits, &r.TestRuns,
 			&r.DuplicateFileReads, &r.ReworkEdits, &r.LargeOutputs, &r.LargeOutputTokens,
 			&r.LastUserPrompt, &r.FileMtimeUnix); err == nil {
 			r.IsSubagent = sub == 1
@@ -1667,6 +1698,7 @@ ORDER BY id DESC`, inClause), args...)
 
 	_ = s.db.QueryRow(fmt.Sprintf(`SELECT COUNT(*) FROM gate_events WHERE session_id IN (%s)`, inClause), args...).Scan(&res.GateCalls)
 
+	var transcriptSavedTotal int64
 	for i, r := range rawMembers {
 		if i == 0 {
 			res.Agent = r.Agent
@@ -1693,6 +1725,7 @@ ORDER BY id DESC`, inClause), args...)
 		}
 
 		res.TranscriptTokgonCalls += r.TokgonCalls
+		transcriptSavedTotal += r.TokgonTokensSaved
 		res.UserTurns += r.UserTurns
 		res.AssistantSteps += r.AssistantSteps
 		res.ToolCalls += r.ToolCalls
@@ -1725,20 +1758,29 @@ ORDER BY id DESC`, inClause), args...)
 		if r.FileMtimeUnix > 0 && nowUnix >= r.FileMtimeUnix {
 			activeSec = nowUnix - r.FileMtimeUnix
 		}
+		memSaved := savedByMember[r.SessionID]
+		if r.TokgonTokensSaved > memSaved {
+			memSaved = r.TokgonTokensSaved
+		}
 		res.Members = append(res.Members, SessionMemberDetail{
 			SessionID:      r.SessionID,
 			RawID:          stripSessionPrefix(r.SessionID),
 			Role:           role,
 			IsCoordinator:  i == 0,
 			Model:          r.Model,
+			StartedAt:      r.StartedAt,
+			EndedAt:        r.EndedAt,
 			AssistantSteps: r.AssistantSteps,
 			ToolCalls:      r.ToolCalls,
+			FileEdits:      r.FileEdits,
+			TestRuns:       r.TestRuns,
 			TokgonCalls:    r.TokgonCalls,
 			RouterCalls:    routerCountByMember[r.SessionID],
-			TokensSaved:    savedByMember[r.SessionID],
+			TokensSaved:    memSaved,
 			InputTokens:    r.InputTokens,
 			CacheRead:      r.CacheReadTokens,
 			OutputTokens:   r.OutputTokens,
+			EstCostUSD:     r.EstAPICostUSD,
 			CacheHitPct:    memHit,
 			LargeOutputs:   r.LargeOutputs,
 			LargeTokens:    r.LargeOutputTokens,
@@ -1746,7 +1788,11 @@ ORDER BY id DESC`, inClause), args...)
 			ReworkEdits:    r.ReworkEdits,
 			LastActiveSec:  activeSec,
 			LastPrompt:     firstCleanLine(r.LastUserPrompt, 90),
+			FullPrompt:     r.LastUserPrompt,
 		})
+	}
+	if transcriptSavedTotal > res.TokensSavedByTokgon {
+		res.TokensSavedByTokgon = transcriptSavedTotal
 	}
 
 	res.MemberCount = len(rawMembers)

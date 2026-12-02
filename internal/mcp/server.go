@@ -12,6 +12,7 @@ import (
 	"tokgon/internal/config"
 	"tokgon/internal/contextrank"
 	"tokgon/internal/decision"
+	"tokgon/internal/indexer"
 	"tokgon/internal/logfilter"
 	"tokgon/internal/store"
 )
@@ -170,6 +171,11 @@ func handleRPC(raw []byte, cfg config.Settings, st *store.Store, eng *decision.E
 }
 
 func executeMCPTool(name string, args map[string]any, _ config.Settings, st *store.Store, eng *decision.Engine) (string, bool) {
+	sidArg, _ := args["session_id"].(string)
+	if strings.TrimSpace(sidArg) == "" && st != nil {
+		// Ensure brand-new first-turn conversations are indexed before resolving active session ID
+		_, _ = indexer.SyncAll(st, false)
+	}
 	switch name {
 	case "tokgon_filter_log":
 		fp, _ := args["file_path"].(string)

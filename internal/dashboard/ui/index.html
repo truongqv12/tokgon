@@ -234,6 +234,29 @@
 
   .prompt-preview { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd5e1; }
   .hidden { display: none !important; }
+  .clickable-row { cursor: pointer; transition: background 0.12s ease; }
+  .clickable-row:hover td { background: rgba(56, 189, 248, 0.14) !important; }
+  @keyframes pulseBorder {
+    0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.75); border-color: #38bdf8; }
+    100% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+  }
+  .pulse-focus { animation: pulseBorder 0.85s ease-out; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(3, 7, 18, 0.8); backdrop-filter: blur(5px);
+    z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-card {
+    background: linear-gradient(180deg, #101d36 0%, #091122 100%);
+    border: 1px solid rgba(56, 189, 248, 0.48); border-radius: 16px;
+    width: 100%; max-width: 1020px; max-height: 88vh;
+    display: flex; flex-direction: column;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75); overflow: hidden;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 15px 20px; border-bottom: 1px solid var(--border); background: rgba(6, 11, 22, 0.72);
+  }
+  .modal-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
   .canvas-preview-wrap {
     background: #050913; border: 1px solid #1e3252; border-radius: 12px;
     padding: 10px; overflow: hidden;
@@ -579,6 +602,7 @@
             <th class="num" data-i18n="thCacheRead">Đọc từ Cache</th>
             <th class="num" data-i18n="thDupRework">Đọc lặp / Sửa lặp</th>
             <th data-i18n="thPrompt">Yêu cầu gần nhất</th>
+            <th class="num" data-i18n="thInspectCol">Chi tiết</th>
           </tr>
         </thead>
         <tbody id="sessBody"></tbody>
@@ -686,6 +710,19 @@
         <canvas id="flexCanvas" width="1600" height="900"></canvas>
       </div>
     </div>
+  </div>
+</div>
+
+<div id="detailModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-card" id="detailModalCard">
+    <div class="modal-head">
+      <div style="min-width:0;">
+        <div id="detailModalTitle" style="font-size:16px;font-weight:800;color:#f8fafc;">Chi tiết</div>
+        <div id="detailModalSub" class="mono" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
+      </div>
+      <button id="detailModalCloseBtn" type="button" class="btn-sm" style="padding:6px 13px;font-weight:750;">✕ <span data-i18n="btnCloseModal">Đóng (Esc)</span></button>
+    </div>
+    <div class="modal-body" id="detailModalBody"></div>
   </div>
 </div>
 
@@ -901,7 +938,17 @@ const I18N = {
     pxPreviewLbl: 'Nội dung gọn gàng trả về cho Agent:',
     pxRawJsonLbl: 'Dữ liệu JSON đầy đủ:',
     sessPctBar: 'Đã lọc giảm ở phiên này: {comp} · Log dài đã chặn lọc: {inter}% · Tỷ lệ bước dùng Tokgon: {adopt}%',
-    sessModelSplitLbl: 'Tỷ lệ dùng các model ở phiên này:'
+    sessModelSplitLbl: 'Tỷ lệ dùng các model ở phiên này:',
+    btnCloseModal: 'Đóng (Esc)',
+    mdCallTitle: 'Chi tiết lần gọi #{id} · {task}',
+    mdLegacySentNote: 'Lần gọi này được ghi trước bản v1.0.2 nên hệ thống hiển thị bản tóm tắt đã lưu (từ v1.0.2 trở đi lưu trọn vẹn gói JSON).',
+    mdSentMetaLbl: 'Tóm tắt yêu cầu đã gửi đi:',
+    mdRecvMetaLbl: 'Kết quả & điểm số nhận về:',
+    mdMemberTitle: 'Chi tiết thành viên: {role}',
+    mdMemInspectSub: 'Xem riêng phiên con này',
+    mdMemPromptLbl: 'Nhiệm vụ / Tin nhắn gần nhất:',
+    mdMemNoPrompt: 'Chưa có nội dung tin nhắn lưu trong log.',
+    lblSwarmHint: 'Bấm vào bất kỳ dòng nào để mở cửa sổ xem chi tiết'
   },
 
   en: {
@@ -1114,7 +1161,17 @@ const I18N = {
     pxPreviewLbl: 'Final filtered output returned to main agent:',
     pxRawJsonLbl: 'Full raw JSON payload:',
     sessPctBar: 'Session compression: {comp} · Large-log interception: {inter}% · Tool-step adoption: {adopt}%',
-    sessModelSplitLbl: 'Decision model % split in this session:'
+    sessModelSplitLbl: 'Decision model % split in this session:',
+    btnCloseModal: 'Close (Esc)',
+    mdCallTitle: 'Call #{id} Detail · {task}',
+    mdLegacySentNote: 'Recorded prior to v1.0.2 full-JSON capture; displaying stored summary metadata.',
+    mdSentMetaLbl: 'Outbound request summary:',
+    mdRecvMetaLbl: 'Returned verdict & scores:',
+    mdMemberTitle: 'Member Detail: {role}',
+    mdMemInspectSub: 'Inspect this sub-session',
+    mdMemPromptLbl: 'Assigned task / latest prompt:',
+    mdMemNoPrompt: 'No prompt text recorded.',
+    lblSwarmHint: 'Click any row to open full details'
   },
 
   zh: {
@@ -1327,7 +1384,17 @@ const I18N = {
     pxPreviewLbl: '最终返回给主 Agent 的提纯结果：',
     pxRawJsonLbl: '完整原始 JSON 报文：',
     sessPctBar: '会话内压缩率：{comp} · 长日志拦截率：{inter}% · 工具步调用率：{adopt}%',
-    sessModelSplitLbl: '本会话内决策模型占比：'
+    sessModelSplitLbl: '本会话内决策模型占比：',
+    btnCloseModal: '关闭 (Esc)',
+    mdCallTitle: '调用 #{id} 详情 · {task}',
+    mdLegacySentNote: '该记录生成于 v1.0.2 全报文采集之前，此处展示已保存的摘要信息。',
+    mdSentMetaLbl: '发送请求摘要：',
+    mdRecvMetaLbl: '返回判定与评分：',
+    mdMemberTitle: '成员详情：{role}',
+    mdMemInspectSub: '单独查看此子会话',
+    mdMemPromptLbl: '分配任务 / 最近指令：',
+    mdMemNoPrompt: '暂无记录的指令文本。',
+    lblSwarmHint: '点击任意行即可弹窗查看详情'
   }
 };
 
@@ -1338,6 +1405,40 @@ let LAST_DATA = null;
 let LIVE_ON = true;
 let RESET_REMAINING = 0;
 let SELECTED_SESSION = new URLSearchParams(window.location.search).get('session') || localStorage.getItem('tokgon_session') || '';
+const HTML_CACHE = new Map();
+
+function setHTML(elOrId, html) {
+  const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+  if (!el) return false;
+  if (HTML_CACHE.get(el) === html) return false;
+  HTML_CACHE.set(el, html);
+  el.innerHTML = html;
+  return true;
+}
+
+function isModalOpen() {
+  const m = document.getElementById('detailModalBackdrop');
+  return m && !m.classList.contains('hidden');
+}
+
+function openDetailModal(title, sub, bodyHTML) {
+  document.getElementById('detailModalTitle').textContent = title || '';
+  document.getElementById('detailModalSub').textContent = sub || '';
+  document.getElementById('detailModalBody').innerHTML = bodyHTML || '';
+  document.getElementById('detailModalBackdrop').classList.remove('hidden');
+}
+
+function closeDetailModal() {
+  document.getElementById('detailModalBackdrop').classList.add('hidden');
+}
+
+document.getElementById('detailModalCloseBtn').addEventListener('click', closeDetailModal);
+document.getElementById('detailModalBackdrop').addEventListener('click', e => {
+  if (e.target.id === 'detailModalBackdrop') closeDetailModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isModalOpen()) closeDetailModal();
+});
 
 function detectDefaultLang() {
   const saved = localStorage.getItem('tokgon_lang');
@@ -1455,10 +1556,10 @@ setInterval(() => {
   }
 }, 1000);
 
-// Live 4-second auto-sync loop
+// Live 4-second auto-sync loop (pauses while detail modal is open so user inspection is never interrupted)
 let isFetching = false;
 setInterval(() => {
-  if (LIVE_ON && !document.hidden && !isFetching) {
+  if (LIVE_ON && !document.hidden && !isFetching && !isModalOpen()) {
     loadData(true);
   }
 }, 4000);
@@ -1483,16 +1584,70 @@ document.getElementById('langSel').addEventListener('change', e => {
 document.getElementById('anonChk').addEventListener('change', () => LAST_DATA && renderAll(LAST_DATA));
 
 function selectSessionToInspect(rawID) {
+  closeDetailModal();
   SELECTED_SESSION = (rawID || '').trim();
-  document.getElementById('sessionInp').value = SELECTED_SESSION;
+  const inp = document.getElementById('sessionInp');
+  inp.value = SELECTED_SESSION;
   if (SELECTED_SESSION) {
     localStorage.setItem('tokgon_session', SELECTED_SESSION);
   } else {
     localStorage.removeItem('tokgon_session');
   }
   switchTab('router');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  inp.classList.remove('pulse-focus');
+  void inp.offsetWidth;
+  inp.classList.add('pulse-focus');
   loadData(true);
 }
+
+// Event delegation so clicks never miss wrapped text or mid-poll DOM updates
+document.getElementById('activeConvChips').addEventListener('click', e => {
+  const chip = e.target.closest('[data-chip-sid]');
+  if (chip) selectSessionToInspect(chip.getAttribute('data-chip-sid'));
+});
+
+document.getElementById('inspectedContainer').addEventListener('click', e => {
+  const copyBtn = e.target.closest('[data-copy-rawid]');
+  if (copyBtn) {
+    copyTestCmd(copyBtn.getAttribute('data-copy-rawid'), copyBtn.getAttribute('data-copy-repo') || '', copyBtn);
+    return;
+  }
+  const memEl = e.target.closest('[data-member-idx]');
+  if (memEl) {
+    openMemberModal(Number(memEl.getAttribute('data-member-idx')));
+  }
+});
+
+document.getElementById('decisionLogBody').addEventListener('click', e => {
+  const sidEl = e.target.closest('[data-stop-sid]');
+  if (sidEl) {
+    e.stopPropagation();
+    selectSessionToInspect(sidEl.getAttribute('data-stop-sid'));
+    return;
+  }
+  const tr = e.target.closest('tr[data-logid]');
+  if (tr) {
+    inspectLogPayload(Number(tr.getAttribute('data-logid')), true);
+  }
+});
+
+document.getElementById('sessBody').addEventListener('click', e => {
+  const row = e.target.closest('[data-sid]');
+  if (row) {
+    selectSessionToInspect(row.getAttribute('data-sid'));
+  }
+});
+
+document.getElementById('repoBody').addEventListener('click', e => {
+  const a = e.target.closest('.repo-link');
+  if (a) {
+    e.preventDefault();
+    const name = a.dataset.repo || '';
+    document.getElementById('repoInp').value = name.startsWith('(') ? '' : name;
+    loadData(false);
+  }
+});
 
 document.getElementById('inspectBtn').addEventListener('click', () => {
   selectSessionToInspect(document.getElementById('sessionInp').value);
@@ -1635,20 +1790,74 @@ async function loadData(withSync = false) {
   }
 }
 
+function openMemberModal(idx) {
+  if (!LAST_DATA || !LAST_DATA.inspected_session || !Array.isArray(LAST_DATA.inspected_session.members)) return;
+  const m = LAST_DATA.inspected_session.members[idx];
+  if (!m) return;
+  const roleLabel = m.role === 'coordinator' ? t('roleCoord') : (m.role === 'main' ? t('roleMain') : m.role);
+  const mCalls = Math.max(m.tokgon_calls || 0, m.router_calls || 0);
+  const totTok = (m.input_tokens || 0) + (m.cache_read_tokens || 0) + (m.output_tokens || 0);
+  const promptTxt = document.getElementById('anonChk').checked
+    ? t('hiddenPrompt')
+    : (m.full_prompt || m.last_prompt || t('mdMemNoPrompt'));
+
+  const body = `
+    <div class="sub-kpi-grid" style="margin-bottom:14px;">
+      <div class="sub-kpi">
+        <div class="kpi-label">${esc(t('thSteps'))} &amp; Tool</div>
+        <div class="kpi-val" style="font-size:22px;color:#f8fafc;">${m.assistant_steps || 0} <span style="font-size:13px;color:var(--muted);">(${m.tool_calls || 0} tool)</span></div>
+        <div class="kpi-sub">${esc(t('thEditedFiles'))}: ${m.file_edits || 0} · Test: ${m.test_runs || 0}</div>
+      </div>
+      <div class="sub-kpi">
+        <div class="kpi-label">${esc(t('thTokgonCalls'))}</div>
+        <div class="kpi-val" style="font-size:22px;color:${mCalls > 0 ? '#4ade80' : '#94a3b8'};">${mCalls}</div>
+        <div class="kpi-sub">${esc(t('sk1Sub', { saved: fmtNum(m.tokens_saved || 0) }))}</div>
+      </div>
+      <div class="sub-kpi">
+        <div class="kpi-label">${esc(t('sk3'))}</div>
+        <div class="kpi-val" style="font-size:22px;color:#38bdf8;">${fmtNum(totTok)}</div>
+        <div class="kpi-sub">${esc(t('sk3Sub', { inTok: fmtNum(m.input_tokens || 0), cacheTok: fmtNum(m.cache_read_tokens || 0) }))}</div>
+      </div>
+      <div class="sub-kpi">
+        <div class="kpi-label">Cache % &amp; Waste</div>
+        <div class="kpi-val" style="font-size:22px;color:#4ade80;">${(m.cache_hit_pct || 0).toFixed(1)}%</div>
+        <div class="kpi-sub">${m.large_outputs || 0} log (${fmtNum(m.large_output_tokens || 0)}) · ${m.duplicate_file_reads || 0}/${m.rework_edits || 0}</div>
+      </div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <div style="font-size:12.5px;font-weight:700;color:#93c5fd;margin-bottom:6px;">${esc(t('mdMemPromptLbl'))}</div>
+      <pre class="payload-pre" style="max-height:220px;color:#e2e8f0;">${esc(promptTxt)}</pre>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span class="mono" style="font-size:12px;color:var(--muted);">ID: ${esc(m.session_id)} · Model: ${esc(m.model || '-')} · ~$${(m.est_api_cost_usd || 0).toFixed(2)}</span>
+      <button type="button" class="btn-primary btn-sm" id="modalInspectSubBtn">${esc(t('mdMemInspectSub'))} (${esc((m.raw_id || '').slice(0, 8))})</button>
+    </div>
+  `;
+  openDetailModal(
+    t('mdMemberTitle', { role: roleLabel }),
+    `${m.raw_id || ''} · ${m.model || '-'} · ${fmtAgo(m.last_active_sec)}`,
+    body
+  );
+  const subBtn = document.getElementById('modalInspectSubBtn');
+  if (subBtn) {
+    subBtn.onclick = () => selectSessionToInspect(m.raw_id);
+  }
+}
+
 function renderInspector(data) {
   const chipsEl = document.getElementById('activeConvChips');
   const boxEl = document.getElementById('inspectedContainer');
   const activeList = data.active_conversations || [];
   const ins = data.inspected_session || {};
 
-  chipsEl.innerHTML = activeList.map(c => {
+  setHTML(chipsEl, activeList.map(c => {
     const isSel = ins.found && ins.root_session_id === c.session_id;
     const shortID = (c.raw_id || '').slice(0, 8);
     const label = c.title || maskRepo(c.repo_name) || shortID;
     const memTag = c.member_count > 1 ? `<span class="pill pill-agy">${esc(t('membersBadge', { n: c.member_count }))}</span>` : '';
     const usedTag = c.tokgon_calls > 0 ? `<span class="pill pill-ready">✓ ${c.tokgon_calls}</span>` : '';
     return `
-      <div class="conv-chip ${isSel ? 'active' : ''}" onclick="selectSessionToInspect('${esc(c.raw_id)}')" title="${esc(c.raw_id)} · ${esc(c.title)}">
+      <div class="conv-chip ${isSel ? 'active' : ''}" data-chip-sid="${esc(c.raw_id)}" title="${esc(c.raw_id)} · ${esc(c.title)}">
         <span class="mono" style="color:#38bdf8;">${esc(shortID)}</span>
         <span class="conv-chip-title">${esc(label)}</span>
         ${memTag}
@@ -1656,15 +1865,15 @@ function renderInspector(data) {
         <span style="font-size:11px;color:var(--muted);">${esc(fmtAgo(c.last_active_sec))}</span>
       </div>
     `;
-  }).join('');
+  }).join(''));
 
   if (!ins.found) {
     const q = document.getElementById('sessionInp').value.trim();
     if (!q) {
-      boxEl.innerHTML = '';
+      setHTML(boxEl, '');
       return;
     }
-    boxEl.innerHTML = `<div style="padding:12px;border-radius:10px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;font-size:13px;">${esc(t('noSessionFound', { q }))}</div>`;
+    setHTML(boxEl, `<div style="padding:12px;border-radius:10px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;font-size:13px;">${esc(t('noSessionFound', { q }))}</div>`);
     return;
   }
 
@@ -1701,7 +1910,7 @@ function renderInspector(data) {
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#cbd5e1;">
             <span>${esc(t('lblTestCmdHint'))}</span>
             <code class="mono" style="background:#060a14;padding:4px 8px;border-radius:6px;border:1px solid #223453;">tokgon rank-context --session "agy:${esc(ins.raw_id)}" --query "..."</code>
-            <button class="btn-sm" onclick="copyTestCmd('${esc(ins.raw_id)}', '${esc((ins.repo_path || '').replace(/\\/g, '/'))}', this)">${esc(t('btnCopyCmd'))}</button>
+            <button type="button" class="btn-sm" data-copy-rawid="${esc(ins.raw_id)}" data-copy-repo="${esc((ins.repo_path || '').replace(/\\/g, '/'))}">${esc(t('btnCopyCmd'))}</button>
           </div>
         </div>
         <span class="pill pill-cooldown" style="font-size:12px;padding:5px 11px;">${esc(fmtAgo(ins.last_active_sec))}</span>
@@ -1709,31 +1918,32 @@ function renderInspector(data) {
     `;
   }
 
-  const membersRows = (ins.members || []).map(m => {
+  const membersRows = (ins.members || []).map((m, idx) => {
     const roleLabel = m.role === 'coordinator' ? t('roleCoord') : (m.role === 'main' ? t('roleMain') : m.role);
     const mCalls = Math.max(m.tokgon_calls || 0, m.router_calls || 0);
     const callBadge = mCalls > 0
       ? `<span class="pill pill-ready">✓ ${mCalls} (${fmtNum(m.tokens_saved || 0)})</span>`
       : `<span style="color:var(--muted);">0</span>`;
     return `
-      <tr>
-        <td>
+      <tr class="clickable-row" data-member-idx="${idx}">
+        <td style="white-space:nowrap;">
           <b style="color:${m.is_coordinator ? '#38bdf8' : '#e2e8f0'};">${esc(roleLabel)}</b>
           <span class="mono" style="color:var(--muted);font-size:11px;margin-left:5px;">${esc((m.raw_id || '').slice(0, 8))}</span>
         </td>
         <td class="mono" style="color:var(--muted);font-size:11.5px;">${esc(m.model || '-')}</td>
-        <td style="font-size:12px;color:#cbd5e1;">${esc(fmtAgo(m.last_active_sec))}</td>
+        <td style="font-size:12px;color:#cbd5e1;white-space:nowrap;">${esc(fmtAgo(m.last_active_sec))}</td>
         <td class="num">${m.assistant_steps}</td>
         <td class="num">${callBadge}</td>
         <td class="num">${fmtNum(m.input_tokens)}</td>
         <td class="num" style="color:#4ade80;">${(m.cache_hit_pct || 0).toFixed(1)}%</td>
         <td class="num" style="color:${m.large_outputs > 0 ? '#fbbf24' : 'var(--muted)'};">${m.large_outputs} (${fmtNum(m.large_output_tokens)})</td>
         <td class="num">${m.duplicate_file_reads} / ${m.rework_edits}</td>
+        <td class="num"><button type="button" class="btn-sm" data-member-idx="${idx}">🔍 ${esc(t('btnInspectRow'))}</button></td>
       </tr>
     `;
   }).join('');
 
-  boxEl.innerHTML = `
+  setHTML(boxEl, `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span class="pill ${agentPill(ins.agent)}">${esc(agentLabel(ins.agent))}</span>
@@ -1799,8 +2009,11 @@ function renderInspector(data) {
     </div>
 
     <div>
-      <div style="font-size:12.5px;font-weight:700;color:#cbd5e1;margin-bottom:7px;">${esc(t('lblSwarmTable', { n: (ins.members || []).length }))}</div>
-      <div style="overflow:auto;max-height:215px;border:1px solid #1e3150;border-radius:9px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px;">
+        <span style="font-size:12.5px;font-weight:700;color:#cbd5e1;">${esc(t('lblSwarmTable', { n: (ins.members || []).length }))}</span>
+        <span style="font-size:11.5px;color:#38bdf8;">${esc(t('lblSwarmHint'))}</span>
+      </div>
+      <div style="overflow:auto;max-height:225px;border:1px solid #1e3150;border-radius:9px;">
         <table>
           <thead>
             <tr>
@@ -1813,13 +2026,14 @@ function renderInspector(data) {
               <th class="num">Cache %</th>
               <th class="num">${esc(t('thLargeUnfiltered'))}</th>
               <th class="num">${esc(t('thDupRework'))}</th>
+              <th class="num">${esc(t('thInspectCol'))}</th>
             </tr>
           </thead>
           <tbody>${membersRows}</tbody>
         </table>
       </div>
     </div>
-  `;
+  `);
 }
 
 function renderRouterTab(data) {
@@ -1919,7 +2133,7 @@ function renderRouterTab(data) {
       </div>
     `;
   });
-  document.getElementById('poolGrid').innerHTML = cardsHTML.join('');
+  setHTML('poolGrid', cardsHTML.join(''));
 
   renderDecisionLogs(data);
 }
@@ -1945,7 +2159,7 @@ function renderModelShareAndFunnel(data) {
     rows.push({ bucket_key: 'Local Go (<2ms)', tier_kind: 'local', calls: 0, share_pct: 0, avg_latency_ms: 1, tokens_saved: 0, compression_pct: 0 });
   }
 
-  document.getElementById('modelShareBody').innerHTML = rows.map(r => {
+  setHTML('modelShareBody', rows.map(r => {
     const col = r.tier_kind === 'jev' ? '#a855f7' : (r.tier_kind === 'clef' ? '#f59e0b' : (r.tier_kind === 'cache' ? '#14b8a6' : '#64748b'));
     const pillCls = r.tier_kind === 'jev' ? 'pill-jev' : (r.tier_kind === 'clef' ? 'pill-clef' : (r.tier_kind === 'cache' ? 'pill-cache' : 'pill-local'));
     const pct = Number(r.share_pct || 0);
@@ -1964,7 +2178,7 @@ function renderModelShareAndFunnel(data) {
         <td class="num mono" style="color:${r.tokens_saved > 0 ? '#4ade80' : 'var(--muted)'};font-weight:700;">${esc(savStr)}</td>
       </tr>
     `;
-  }).join('');
+  }).join(''));
 
   const netPct = Number(rt.net_compression_pct || 0);
   const netPctStr = netPct > 0 ? `-${netPct.toFixed(1)}%` : '0.0%';
@@ -2026,7 +2240,7 @@ function copyRawText(txt, btnEl) {
   });
 }
 
-async function inspectLogPayload(id, scrollIntoView = false) {
+async function inspectLogPayload(id, openModalPopup = false) {
   if (!id || id <= 0) return;
   INSPECTED_LOG_ID = id;
   if (LAST_DATA) {
@@ -2040,31 +2254,54 @@ async function inspectLogPayload(id, scrollIntoView = false) {
     if (d.ok && d.log) {
       INSPECTED_LOG_CACHE = d.log;
       renderPayloadDetail(d.log);
-      if (scrollIntoView) {
-        document.getElementById('payloadInspectorWrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (openModalPopup) {
+        const rec = d.log;
+        const meta = buildPayloadMetaLine(rec);
+        openDetailModal(
+          t('mdCallTitle', { id: rec.id, task: humanTaskName(rec.caller) }),
+          meta,
+          buildPayloadDetailHTML(rec, 'modal')
+        );
+        bindPayloadCopyButtons('modal', rec);
       }
     }
   } catch (_) {}
 }
 
-function renderPayloadDetail(rec) {
-  const box = document.getElementById('payloadInspectorBody');
-  const badge = document.getElementById('pxMetaBadge');
-  if (!rec) {
-    badge.textContent = '';
-    box.innerHTML = `<div style="padding:14px;border-radius:10px;background:#070d1a;border:1px solid #1d2f4d;color:var(--muted);font-size:13px;">${esc(t('pxEmpty'))}</div>`;
-    return;
-  }
-
+function buildPayloadMetaLine(rec) {
+  if (!rec) return '';
   const savPct = rec.raw_tokens > 0 && rec.tokens_saved > 0
     ? ((rec.tokens_saved * 100) / rec.raw_tokens).toFixed(1)
     : '0.0';
-  badge.textContent = `#${rec.id} · ${fmtLocalTime(rec.created_at)} · ${rec.provider} · ${rec.cache_hit ? '0ms (Cache)' : rec.latency_ms + 'ms'}` +
-    (rec.raw_tokens > 0 ? ` · ${fmtNum(rec.raw_tokens)} → ${fmtNum(rec.kept_tokens)} tok (-${savPct}%)` : '');
+  return `#${rec.id} · ${fmtLocalTime(rec.created_at)} · ${rec.provider}${rec.endpoint_name ? ' [' + rec.endpoint_name + ']' : ''} · ${rec.cache_hit ? '0ms (Cache)' : rec.latency_ms + 'ms'}` +
+    (rec.raw_tokens > 0 ? ` · ${fmtNum(rec.raw_tokens)} → ${fmtNum(rec.kept_tokens)} tok (-${savPct}%)` : ` · ${fmtNum(rec.input_tokens || 0)} tok`);
+}
 
+function parseLegacyAnswerItems(answerSummary) {
+  const out = [];
+  if (!answerSummary) return out;
+  answerSummary.split('·').map(s => s.trim()).filter(Boolean).forEach(part => {
+    const m = part.match(/^([a-zA-Z0-9_.-]+)\s*=\s*([0-9.]+)$/);
+    if (m) {
+      const num = parseFloat(m[2]);
+      if (!isNaN(num) && num <= 1.0) {
+        out.push({ key: m[1], prob: num });
+      } else if (!isNaN(num)) {
+        out.push({ key: m[1], score: num });
+      }
+    } else if (!part.startsWith('+')) {
+      out.push({ key: 'verdict', choice: part, confidence: 1 });
+    }
+  });
+  return out;
+}
+
+function buildPayloadDetailHTML(rec, prefix) {
   let reqObj = null, respObj = null;
   try { if (rec.request_payload) reqObj = JSON.parse(rec.request_payload); } catch (_) {}
   try { if (rec.response_payload) respObj = JSON.parse(rec.response_payload); } catch (_) {}
+
+  const hasFullJSON = Boolean(rec.request_payload || rec.response_payload);
 
   // Extract questions sent
   let questionsMap = null;
@@ -2073,63 +2310,109 @@ function renderPayloadDetail(rec) {
     else if (reqObj.sent_to_model && reqObj.sent_to_model.questions) questionsMap = reqObj.sent_to_model.questions;
   }
   const qKeys = questionsMap ? Object.keys(questionsMap) : [];
-  const questionsHTML = qKeys.length > 0 ? `
-    <div>
-      <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:6px;">${esc(t('pxQuestionsLbl', { n: qKeys.length }))}</div>
-      <div class="prob-list">
-        ${qKeys.map(k => {
-          const q = questionsMap[k] || {};
-          return `
-            <div class="prob-item">
-              <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px;">
-                <b class="mono" style="color:#38bdf8;">${esc(k)}</b>
-                <span class="pill pill-local">${esc((q.type || 'noul').toUpperCase())}</span>
+  let questionsHTML = '';
+  if (qKeys.length > 0) {
+    questionsHTML = `
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:6px;">${esc(t('pxQuestionsLbl', { n: qKeys.length }))}</div>
+        <div class="prob-list">
+          ${qKeys.map(k => {
+            const q = questionsMap[k] || {};
+            return `
+              <div class="prob-item">
+                <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px;">
+                  <b class="mono" style="color:#38bdf8;">${esc(k)}</b>
+                  <span class="pill pill-local">${esc((q.type || 'noul').toUpperCase())}</span>
+                </div>
+                <div style="font-size:12px;color:#e2e8f0;">${esc(q.instructions || '')}</div>
               </div>
-              <div style="font-size:12px;color:#e2e8f0;">${esc(q.instructions || '')}</div>
-            </div>
-          `;
-        }).join('')}
+            `;
+          }).join('')}
+        </div>
       </div>
-    </div>
-  ` : '';
+    `;
+  } else if (!hasFullJSON) {
+    questionsHTML = `
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:6px;">${esc(t('mdSentMetaLbl'))}</div>
+        <div class="prob-item" style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;">
+          <div><span style="color:var(--muted);">${esc(t('thTask'))}:</span> <b>${esc(humanTaskName(rec.caller))}</b></div>
+          <div><span style="color:var(--muted);">Schema:</span> <b class="mono" style="color:#38bdf8;">${esc(rec.question_summary || '-')}</b></div>
+          <div><span style="color:var(--muted);">${esc(t('thInTok'))}:</span> <b class="mono">${fmtNum(rec.input_tokens || 0)} tok</b> (${(rec.neurons_used || 0).toFixed(1)} Neurons)</div>
+          ${rec.human_summary ? `<div><span style="color:var(--muted);">Summary:</span> ${esc(rec.human_summary)}</div>` : ''}
+        </div>
+        <div style="font-size:11.5px;color:#fbbf24;margin-top:8px;">${esc(t('mdLegacySentNote'))}</div>
+      </div>
+    `;
+  }
 
   // Extract model answers received
   const answersMap = respObj && respObj.model_answers ? respObj.model_answers : null;
   const aKeys = answersMap ? Object.keys(answersMap) : [];
-  const answersHTML = aKeys.length > 0 ? `
-    <div>
-      <div style="font-size:12px;font-weight:700;color:#c4b5fd;margin-bottom:6px;">${esc(t('pxAnswersLbl', { n: aKeys.length }))}</div>
-      <div class="prob-list">
-        ${aKeys.map(k => {
-          const a = answersMap[k] || {};
-          let valText = '';
-          let barPct = 0;
-          if (a.choice) {
-            barPct = Math.round((a.confidence || 0) * 100);
-            valText = `${a.choice} (${barPct}%)`;
-          } else if (typeof a.score === 'number' && a.score > 0) {
-            barPct = Math.min(100, Math.round(a.score * 10));
-            valText = `score=${a.score.toFixed(2)}`;
-          } else {
-            barPct = Math.round((a.prob || 0) * 1000) / 10;
-            valText = `${barPct.toFixed(1)}% (prob=${(a.prob || 0).toFixed(3)})`;
-          }
-          const barCol = barPct >= 65 ? '#22c55e' : (barPct >= 30 ? '#f59e0b' : '#64748b');
-          return `
-            <div class="prob-item">
-              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
-                <b class="mono" style="color:#e2e8f0;">${esc(k)}</b>
-                <b class="mono" style="color:${barCol};">${esc(valText)}</b>
+  let answersHTML = '';
+  if (aKeys.length > 0) {
+    answersHTML = `
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#c4b5fd;margin-bottom:6px;">${esc(t('pxAnswersLbl', { n: aKeys.length }))}</div>
+        <div class="prob-list">
+          ${aKeys.map(k => {
+            const a = answersMap[k] || {};
+            let valText = '';
+            let barPct = 0;
+            if (a.choice) {
+              barPct = Math.round((a.confidence || 0) * 100);
+              valText = `${a.choice} (${barPct}%)`;
+            } else if (typeof a.score === 'number' && a.score > 0) {
+              barPct = Math.min(100, Math.round(a.score * 10));
+              valText = `score=${a.score.toFixed(2)}`;
+            } else {
+              barPct = Math.round((a.prob || 0) * 1000) / 10;
+              valText = `${barPct.toFixed(1)}% (prob=${(a.prob || 0).toFixed(3)})`;
+            }
+            const barCol = barPct >= 65 ? '#22c55e' : (barPct >= 30 ? '#f59e0b' : '#64748b');
+            return `
+              <div class="prob-item">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                  <b class="mono" style="color:#e2e8f0;">${esc(k)}</b>
+                  <b class="mono" style="color:${barCol};">${esc(valText)}</b>
+                </div>
+                <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.max(3, barPct)}%;background:${barCol};"></div></div>
               </div>
-              <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.max(3, barPct)}%;background:${barCol};"></div></div>
-            </div>
-          `;
-        }).join('')}
+            `;
+          }).join('')}
+        </div>
       </div>
-    </div>
-  ` : '';
+    `;
+  } else if (!hasFullJSON) {
+    const legacyItems = parseLegacyAnswerItems(rec.answer_summary || '');
+    answersHTML = `
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#c4b5fd;margin-bottom:6px;">${esc(t('mdRecvMetaLbl'))}</div>
+        <div class="prob-item" style="margin-bottom:8px;font-size:12.5px;">
+          <b class="mono" style="color:#4ade80;">${esc(rec.answer_summary || rec.status || 'OK')}</b>
+        </div>
+        ${legacyItems.length > 0 ? `
+          <div class="prob-list">
+            ${legacyItems.map(a => {
+              const barPct = a.choice ? 100 : Math.round((a.prob || 0) * 1000) / 10;
+              const valText = a.choice ? a.choice : `${barPct.toFixed(1)}% (prob=${(a.prob || 0).toFixed(2)})`;
+              const barCol = barPct >= 65 ? '#22c55e' : (barPct >= 25 ? '#f59e0b' : '#64748b');
+              return `
+                <div class="prob-item">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                    <b class="mono" style="color:#e2e8f0;">${esc(a.key)}</b>
+                    <b class="mono" style="color:${barCol};">${esc(valText)}</b>
+                  </div>
+                  <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.max(4, barPct)}%;background:${barCol};"></div></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
 
-  // Extract filtered preview or ranked files preview if present
   let previewText = '';
   if (respObj && respObj.compression_result && respObj.compression_result.filtered_preview) {
     previewText = respObj.compression_result.filtered_preview;
@@ -2141,15 +2424,32 @@ function renderPayloadDetail(rec) {
     previewText = JSON.stringify(respObj.gate_verdict, null, 2);
   }
 
-  const reqRaw = rec.request_payload || '{}';
-  const respRaw = rec.response_payload || '{}';
+  const fallbackReqJSON = JSON.stringify({
+    id: rec.id,
+    caller: rec.caller,
+    session_id: rec.session_id || null,
+    question_schema: rec.question_summary,
+    input_tokens: rec.input_tokens,
+    routed_to: rec.endpoint_name ? `${rec.model} [${rec.endpoint_name}]` : rec.provider
+  }, null, 2);
+  const fallbackRespJSON = JSON.stringify({
+    status: rec.status,
+    provider: rec.provider,
+    latency_ms: rec.latency_ms,
+    cache_hit: rec.cache_hit,
+    answer_summary: rec.answer_summary,
+    tokens_saved: rec.tokens_saved
+  }, null, 2);
 
-  box.innerHTML = `
-    <div class="payload-grid">
+  const reqRaw = rec.request_payload || fallbackReqJSON;
+  const respRaw = rec.response_payload || fallbackRespJSON;
+
+  return `
+    <div class="payload-grid" style="margin-top:0;">
       <div class="payload-pane">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <b style="color:#38bdf8;font-size:13px;">${esc(t('pxSentHdr'))}</b>
-          <button class="btn-sm" id="copyReqJsonBtn">${esc(t('pxCopyReq'))}</button>
+          <button type="button" class="btn-sm" id="${prefix}CopyReqBtn">${esc(t('pxCopyReq'))}</button>
         </div>
         ${questionsHTML}
         <div>
@@ -2161,7 +2461,7 @@ function renderPayloadDetail(rec) {
       <div class="payload-pane">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <b style="color:#4ade80;font-size:13px;">${esc(t('pxRecvHdr'))}</b>
-          <button class="btn-sm" id="copyRespJsonBtn">${esc(t('pxCopyResp'))}</button>
+          <button type="button" class="btn-sm" id="${prefix}CopyRespBtn">${esc(t('pxCopyResp'))}</button>
         </div>
         ${answersHTML}
         ${previewText ? `
@@ -2177,9 +2477,29 @@ function renderPayloadDetail(rec) {
       </div>
     </div>
   `;
+}
 
-  document.getElementById('copyReqJsonBtn').onclick = function() { copyRawText(reqRaw, this); };
-  document.getElementById('copyRespJsonBtn').onclick = function() { copyRawText(respRaw, this); };
+function bindPayloadCopyButtons(prefix, rec) {
+  const reqRaw = rec.request_payload || JSON.stringify({ id: rec.id, caller: rec.caller, question_schema: rec.question_summary, input_tokens: rec.input_tokens }, null, 2);
+  const respRaw = rec.response_payload || JSON.stringify({ status: rec.status, answer_summary: rec.answer_summary, latency_ms: rec.latency_ms }, null, 2);
+  const b1 = document.getElementById(prefix + 'CopyReqBtn');
+  const b2 = document.getElementById(prefix + 'CopyRespBtn');
+  if (b1) b1.onclick = function() { copyRawText(reqRaw, this); };
+  if (b2) b2.onclick = function() { copyRawText(respRaw, this); };
+}
+
+function renderPayloadDetail(rec) {
+  const box = document.getElementById('payloadInspectorBody');
+  const badge = document.getElementById('pxMetaBadge');
+  if (!rec) {
+    badge.textContent = '';
+    setHTML(box, `<div style="padding:14px;border-radius:10px;background:#070d1a;border:1px solid #1d2f4d;color:var(--muted);font-size:13px;">${esc(t('pxEmpty'))}</div>`);
+    return;
+  }
+  badge.textContent = buildPayloadMetaLine(rec);
+  if (setHTML(box, buildPayloadDetailHTML(rec, 'inline'))) {
+    bindPayloadCopyButtons('inline', rec);
+  }
 }
 
 function renderDecisionLogs(data) {
@@ -2189,7 +2509,7 @@ function renderDecisionLogs(data) {
     logs = logs.filter(l => l.caller === filterVal);
   }
 
-  document.getElementById('decisionLogBody').innerHTML = logs.map(l => {
+  setHTML('decisionLogBody', logs.map(l => {
     const provLow = (l.provider || '').toLowerCase();
     let routePill = 'pill-local';
     if (l.cache_hit) routePill = 'pill-cache';
@@ -2203,7 +2523,7 @@ function renderDecisionLogs(data) {
 
     const rawSid = (l.session_id || '').replace(/^(agy:|claude:|codex:)/, '');
     const sessCell = rawSid
-      ? `<span class="link-btn mono" onclick="selectSessionToInspect('${esc(rawSid)}')">${esc(rawSid.slice(0, 8))}</span>`
+      ? `<span class="link-btn mono" data-stop-sid="${esc(rawSid)}" style="white-space:nowrap;">${esc(rawSid.slice(0, 8))}</span>`
       : `<span style="color:var(--muted);">—</span>`;
 
     const summary = l.human_summary || (l.question_summary ? `${l.question_summary} → ${l.answer_summary}` : l.answer_summary);
@@ -2213,18 +2533,18 @@ function renderDecisionLogs(data) {
     const isSel = l.id === INSPECTED_LOG_ID;
 
     return `
-      <tr data-logid="${l.id}" class="${isSel ? 'row-selected' : ''}">
+      <tr data-logid="${l.id}" class="clickable-row ${isSel ? 'row-selected' : ''}">
         <td class="mono" style="color:var(--muted);white-space:nowrap;">${esc(fmtLocalTime(l.created_at))}</td>
-        <td>${sessCell}</td>
-        <td style="font-weight:650;color:#e2e8f0;">${esc(humanTaskName(l.caller))}</td>
+        <td style="white-space:nowrap;">${sessCell}</td>
+        <td style="font-weight:650;color:#e2e8f0;white-space:nowrap;">${esc(humanTaskName(l.caller))}</td>
         <td><span class="pill ${routePill}">${esc(routeLabel)}</span></td>
         <td style="color:#cbd5e1;">${esc(summary || '-')}${savedChip}</td>
         <td class="num mono">${l.cache_hit ? '0' : fmtNum(l.input_tokens || 0)}</td>
         <td class="num mono" style="font-weight:750;color:${l.cache_hit ? '#2dd4bf' : '#4ade80'};">${l.cache_hit ? '0ms' : l.latency_ms + 'ms'}</td>
-        <td class="num"><button class="btn-sm" onclick="inspectLogPayload(${l.id}, true)">🔍 ${esc(t('btnInspectRow'))}</button></td>
+        <td class="num"><button type="button" class="btn-sm" data-logid="${l.id}">🔍 ${esc(t('btnInspectRow'))}</button></td>
       </tr>
     `;
-  }).join('') || `<tr><td colspan="8" style="color:var(--muted);padding:18px;">${esc(t('emptyLogs'))}</td></tr>`;
+  }).join('') || `<tr><td colspan="8" style="color:var(--muted);padding:18px;">${esc(t('emptyLogs'))}</td></tr>`);
 
   if (logs.length === 0) {
     INSPECTED_LOG_ID = 0;
@@ -2378,7 +2698,7 @@ function renderAll(data) {
       </div>`;
   }).join('');
 
-  document.getElementById('repoBody').innerHTML = (data.repos || []).map(r => `
+  setHTML('repoBody', (data.repos || []).map(r => `
     <tr>
       <td><a href="#" class="repo-link link-btn" data-repo="${esc(r.repo_name)}">${esc(maskRepo(r.repo_name))}</a></td>
       <td class="num">${r.sessions} <span style="color:var(--muted);font-size:11.5px;">(${r.claude_sessions} / ${r.agy_sessions})</span></td>
@@ -2390,23 +2710,14 @@ function renderAll(data) {
       <td class="num">${r.rework_edits.toLocaleString()}</td>
       <td class="num">${fmtNum(r.large_output_tokens)}</td>
     </tr>
-  `).join('');
+  `).join(''));
 
-  document.querySelectorAll('.repo-link').forEach(a => {
-    a.addEventListener('click', e => {
-      e.preventDefault();
-      const name = a.dataset.repo;
-      document.getElementById('repoInp').value = name.startsWith('(') ? '' : name;
-      loadData(false);
-    });
-  });
-
-  document.getElementById('sessBody').innerHTML = (data.top_sessions || []).map(s => {
+  setHTML('sessBody', (data.top_sessions || []).map(s => {
     const rawSid = (s.session_id || '').replace(/^(agy:|claude:|codex:)/, '');
     return `
-      <tr>
+      <tr class="clickable-row" data-sid="${esc(rawSid)}">
         <td style="white-space:nowrap;color:var(--muted);">${esc(fmtLocalDateTime(s.started_at))}</td>
-        <td><span class="link-btn mono" onclick="selectSessionToInspect('${esc(rawSid)}')">${esc(rawSid.slice(0, 10))}</span></td>
+        <td style="white-space:nowrap;"><span class="link-btn mono">${esc(rawSid.slice(0, 10))}</span></td>
         <td>
           <span class="pill ${agentPill(s.agent)}">${esc(agentLabel(s.agent))}</span>
           <span style="font-size:11.5px;color:var(--muted);margin-left:4px;">${esc(s.model || '-')}</span>
@@ -2417,9 +2728,10 @@ function renderAll(data) {
         <td class="num">${fmtNum(s.cache_read_tokens)}</td>
         <td class="num">${s.duplicate_file_reads} / ${s.rework_edits}</td>
         <td><div class="prompt-preview">${document.getElementById('anonChk').checked ? esc(t('hiddenPrompt')) : esc(s.session_title || s.last_user_prompt || '-')}</div></td>
+        <td class="num" style="white-space:nowrap;"><button type="button" class="btn-sm" data-sid="${esc(rawSid)}">🔍 ${esc(t('btnInspectRow'))}</button></td>
       </tr>
     `;
-  }).join('');
+  }).join(''));
 
   renderAuditLocalized(data);
   if (!document.getElementById('tab-flex').classList.contains('hidden')) {
