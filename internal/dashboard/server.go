@@ -149,16 +149,27 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 		agent := r.URL.Query().Get("agent")
 		repo := r.URL.Query().Get("repo")
 		sortBy := r.URL.Query().Get("sort")
+		sessionQuery := strings.TrimSpace(r.URL.Query().Get("session"))
+		doSync := r.URL.Query().Get("sync") == "1"
 		if sortBy == "" {
 			sortBy = "tokens"
+		}
+
+		if doSync {
+			_, _ = indexer.SyncAll(st, false)
 		}
 
 		cfg, _ := config.Load()
 		_, cfErr := creds.GetCloudflare()
 		_, jevErr := creds.GetJev()
-		var eng *decision.Engine
-		if prov, err := decision.ResolveProvider(cfg, st); err == nil {
-			eng = decision.NewEngine(cfg, st, prov)
+
+		activeConvs, _ := st.GetRecentActiveConversations(8)
+		if sessionQuery == "" && len(activeConvs) > 0 {
+			sessionQuery = activeConvs[0].RawID
+		}
+		var inspected store.InspectedConversation
+		if sessionQuery != "" {
+			inspected, _ = st.InspectConversation(sessionQuery)
 		}
 
 		ov, _ := st.GetOverview(days, agent, repo)
@@ -167,7 +178,8 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 		daily, _ := st.GetDailySeries(days, agent, repo)
 		topSess, _ := st.GetTopSessions(days, agent, repo, sortBy, 30)
 		gatesList, _ := st.GetRecentGateEvents(40)
-		auditRep, _ := audit.Generate(r.Context(), st, eng, days, agent, repo)
+		// Run deterministic local audit (<2ms) on dashboard polling so UI never triggers synthetic cloud requests!
+		auditRep, _ := audit.Generate(r.Context(), st, nil, days, agent, repo)
 		routerSum := st.GetRouterTrafficSummary()
 		poolViews := buildPoolViews(cfg, st)
 		decLogs, _ := st.GetRecentDecisionLogs(60)
@@ -175,9 +187,12 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 		writeJSON(w, map[string]any{
 			"ok":                    true,
 			"version":               config.Version,
+			"server_time_unix":      time.Now().Unix(),
 			"settings":              cfg,
 			"cloudflare_configured": cfErr == nil,
 			"jev_configured":        jevErr == nil,
+			"active_conversations":  activeConvs,
+			"inspected_session":     inspected,
 			"router":                routerSum,
 			"pool_endpoints":        poolViews,
 			"decision_logs":         decLogs,
@@ -189,6 +204,18 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 			"gate_events":           gatesList,
 			"audit":                 auditRep,
 		})
+	})
+
+	mux.HandleFunc("/api/router/clear", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "POST required", http.StatusMethodNotAllowed)
+			return
+		}
+		if err := st.ClearRouterLogs(); err != nil {
+			writeJSON(w, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true})
 	})
 
 	mux.HandleFunc("/api/sync", func(w http.ResponseWriter, r *http.Request) {
@@ -339,28 +366,8 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 			return
 		}
 
-		inTok := resp.InputTokens
-		if inTok <= 0 {
-			inTok = 42
-		}
-		var nUsed float64
-		if kind == "cloudflare" {
-			nUsed = decision.EstimateNeurons(resp.Model, inTok)
-		}
-		st.RecordEndpointSuccess(name, inTok, nUsed, lat)
-		st.RecordDecisionLog(store.DecisionLogRecord{
-			Caller:          "health_ping",
-			Provider:        fmt.Sprintf("%s[%s]", resp.Provider, name),
-			EndpointName:    name,
-			Model:           resp.Model,
-			QuestionSummary: "1x noul",
-			AnswerSummary:   fmt.Sprintf("ok=%.2f", resp.Answers["ok"].Prob),
-			InputTokens:     inTok,
-			NeuronsUsed:     nUsed,
-			LatencyMs:       lat,
-			Status:          "ok",
-		})
-		writeJSON(w, map[string]any{"ok": true, "name": name, "latency_ms": lat})
+		st.RecordEndpointPing(name, lat, "")
+		writeJSON(w, map[string]any{"ok": true, "name": name, "latency_ms": lat, "prob": resp.Answers["ok"].Prob})
 	})
 
 	mux.HandleFunc("/api/pool/remove", func(w http.ResponseWriter, r *http.Request) {
@@ -439,41 +446,11 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 
 		if pingErr != nil {
 			st.RecordEndpointCooldown(target.Name, time.Now().Unix()+120, pingErr.Error())
-			st.RecordDecisionLog(store.DecisionLogRecord{
-				Caller:          "health_ping",
-				Provider:        target.Kind + "[" + target.Name + "]",
-				EndpointName:    target.Name,
-				Model:           model,
-				QuestionSummary: "1x noul",
-				AnswerSummary:   pingErr.Error(),
-				LatencyMs:       lat,
-				Status:          "error",
-			})
 			writeJSON(w, map[string]any{"ok": false, "error": pingErr.Error(), "latency_ms": lat})
 			return
 		}
 
-		inTok := resp.InputTokens
-		if inTok <= 0 {
-			inTok = 40
-		}
-		var nUsed float64
-		if target.Kind == "cloudflare" {
-			nUsed = decision.EstimateNeurons(resp.Model, inTok)
-		}
-		st.RecordEndpointSuccess(target.Name, inTok, nUsed, lat)
-		st.RecordDecisionLog(store.DecisionLogRecord{
-			Caller:          "health_ping",
-			Provider:        fmt.Sprintf("%s[%s]", resp.Provider, target.Name),
-			EndpointName:    target.Name,
-			Model:           resp.Model,
-			QuestionSummary: "1x noul",
-			AnswerSummary:   fmt.Sprintf("ok=%.2f", resp.Answers["ok"].Prob),
-			InputTokens:     inTok,
-			NeuronsUsed:     nUsed,
-			LatencyMs:       lat,
-			Status:          "ok",
-		})
+		st.RecordEndpointPing(target.Name, lat, "")
 		writeJSON(w, map[string]any{
 			"ok":         true,
 			"name":       target.Name,
@@ -528,6 +505,8 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 			State:       body.State,
 			Questions:   map[string]decision.Question{"result": q},
 			BypassCache: body.BypassCache,
+			SuppressLog: true,
+			IsSynthetic: true,
 		})
 		if err != nil {
 			writeJSON(w, map[string]any{"ok": false, "error": err.Error()})

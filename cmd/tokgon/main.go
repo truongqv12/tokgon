@@ -66,6 +66,14 @@ func main() {
 		cmdFilterLog(args)
 	case "rank-context":
 		cmdRankContext(args)
+	case "clear-logs":
+		_, st, _ := openApp()
+		defer st.Close()
+		if err := st.ClearRouterLogs(); err != nil {
+			fmt.Fprintf(os.Stderr, "Clear logs error: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("Cleared all router/gate/filter logs and reset ledger counters to 0.")
 	case "mcp":
 		cmdMCP()
 	case "hook":
@@ -786,6 +794,7 @@ func cmdFilterLog(args []string) {
 	fs := flag.NewFlagSet("filter-log", flag.ExitOnError)
 	filePath := fs.String("file", "", "Path to large log file")
 	query := fs.String("query", "", "Optional focus query")
+	sessionID := fs.String("session", "", "Optional session ID for telemetry")
 	maxLines := fs.Int("max-lines", 80, "Max lines to keep")
 	asJSON := fs.Bool("json", false, "Output JSON")
 	_ = fs.Parse(args)
@@ -804,11 +813,12 @@ func cmdFilterLog(args []string) {
 	defer st.Close()
 
 	res, err := logfilter.Compress(context.Background(), logfilter.Options{
-		Text:     inlineText,
-		FilePath: *filePath,
-		Query:    *query,
-		MaxLines: *maxLines,
-		Source:   "cli",
+		Text:      inlineText,
+		FilePath:  *filePath,
+		Query:     *query,
+		MaxLines:  *maxLines,
+		Source:    "cli",
+		SessionID: *sessionID,
 	}, eng, st)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Filter failed: %v\n", err)
@@ -826,6 +836,7 @@ func cmdRankContext(args []string) {
 	fs := flag.NewFlagSet("rank-context", flag.ExitOnError)
 	repo := fs.String("repo", ".", "Repository path")
 	query := fs.String("query", "", "Task or bug query")
+	sessionID := fs.String("session", "", "Optional session ID for telemetry")
 	topK := fs.Int("top", 8, "Number of top ranked files")
 	asJSON := fs.Bool("json", false, "Output JSON")
 	_ = fs.Parse(args)
@@ -842,7 +853,12 @@ func cmdRankContext(args []string) {
 	_, st, eng := openApp()
 	defer st.Close()
 
-	res, err := contextrank.Rank(context.Background(), *repo, q, *topK, eng, st)
+	res, err := contextrank.RankWithOptions(context.Background(), contextrank.RankOptions{
+		RepoRoot:  *repo,
+		Query:     q,
+		TopK:      *topK,
+		SessionID: *sessionID,
+	}, eng, st)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Rank failed: %v\n", err)
 		os.Exit(1)

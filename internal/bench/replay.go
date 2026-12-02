@@ -91,6 +91,7 @@ func RunReplay(ctx context.Context, cfg config.Settings, st *store.Store, eng *d
 
 	for _, s := range selected {
 		ev := gates.ExtractTurnEvidenceFromFile(s.Agent, s.SessionID, s.RepoPath, s.SourceFile)
+		ev.IsReplay = true
 		if ev.UserPrompt == "" && len(ev.EditedCodeFiles) == 0 {
 			continue
 		}
@@ -145,23 +146,6 @@ func RunReplay(ctx context.Context, cfg config.Settings, st *store.Store, eng *d
 				}
 				sum.TotalInputTokens += cloudOut.InputTokens
 				sum.TotalNeuronsUsed += cloudOut.NeuronsUsed
-
-				_ = st.RecordGateEvent(store.GateEvent{
-					Agent:           s.Agent,
-					SessionID:       s.SessionID,
-					RepoPath:        s.RepoPath,
-					Mode:            "replay",
-					Provider:        cloudOut.Provider,
-					Verdict:         cloudOut.Verdict,
-					ActionTaken:     "replay_benchmark",
-					IncompleteProb:  cloudOut.IncompleteProb,
-					MissingTestProb: cloudOut.MissingTestProb,
-					Reason:          cloudOut.Reason,
-					LatencyMs:       cloudOut.LatencyMs,
-					InputTokens:     cloudOut.InputTokens,
-					NeuronsUsed:     cloudOut.NeuronsUsed,
-					CacheHit:        cloudOut.CacheHit,
-				})
 			}
 		}
 

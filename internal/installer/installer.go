@@ -337,6 +337,9 @@ func Doctor(cfg config.Settings, st *store.Store) []CheckItem {
 				quotaNote = fmt.Sprintf("neurons=%.1f/%d, reqs=%d", stRow.NeuronsUsed, cfg.DailyNeuronLimit, stRow.Requests)
 			}
 			if pingErr != nil {
+				if st != nil {
+					st.RecordEndpointPing(ep.Name, lat, pingErr.Error())
+				}
 				items = append(items, CheckItem{
 					Name:   fmt.Sprintf("Pool [%s] (%s/%s)", ep.Name, ep.Kind, ep.Tier),
 					Status: "fail",
@@ -344,27 +347,7 @@ func Doctor(cfg config.Settings, st *store.Store) []CheckItem {
 				})
 			} else {
 				if st != nil {
-					inTok := resp.InputTokens
-					if inTok <= 0 {
-						inTok = 40
-					}
-					var nUsed float64
-					if ep.Kind == "cloudflare" {
-						nUsed = decision.EstimateNeurons(resp.Model, inTok)
-					}
-					st.RecordEndpointSuccess(ep.Name, inTok, nUsed, lat)
-					st.RecordDecisionLog(store.DecisionLogRecord{
-						Caller:          "health_ping",
-						Provider:        fmt.Sprintf("%s[%s]", resp.Provider, ep.Name),
-						EndpointName:    ep.Name,
-						Model:           resp.Model,
-						QuestionSummary: "1x noul",
-						AnswerSummary:   fmt.Sprintf("ok=%.2f", resp.Answers["ok"].Prob),
-						InputTokens:     inTok,
-						NeuronsUsed:     nUsed,
-						LatencyMs:       lat,
-						Status:          "ok",
-					})
+					st.RecordEndpointPing(ep.Name, lat, "")
 				}
 				items = append(items, CheckItem{
 					Name:   fmt.Sprintf("Pool [%s] (%s/%s)", ep.Name, ep.Kind, ep.Tier),
@@ -664,15 +647,16 @@ func fileContains(path, sub string) bool {
 }
 
 func lightweightPolicyRule(withFrontmatter bool) string {
-	body := "# Tokgon Token Diet & System-1 Policy\n\n" +
-		"- Run short commands and known-file reads directly.\n" +
-		"- When a build, test, or workflow log exceeds 300 lines, call MCP `tokgon_filter_log` instead of reading raw noise.\n" +
-		"- When exploring an unfamiliar multi-module repo or document tree, call MCP `tokgon_rank_context` first.\n" +
-		"- For fast binary/categorical checks (`noul`/`choice`/`score`), call MCP `tokgon_decide`.\n"
+	body := "# Tokgon System-1 Context & Log Diet\n\n" +
+		"## Rule\n" +
+		"- **Noisy logs / command outputs (>200 lines):** Never dump raw build, test, stacktrace, or server logs into context. Filter via CLI `tokgon filter-log --file <path> --query \"<error>\"` (or `<cmd> 2>&1 | tokgon filter-log --query \"<error>\"`), or call MCP `tokgon_filter_log`.\n" +
+		"- **Unfamiliar repo / module exploration:** Before reading 5+ candidate files to locate a feature or bug, run `tokgon rank-context --repo <dir> --query \"<task>\"` (or MCP `tokgon_rank_context`) so Clef/Jev ranks the exact top files first.\n" +
+		"- **Fast System-1 checks:** Use MCP `tokgon_decide` (`noul` / `choice` / `score`) for lightweight binary/categorical checks at 0 output tokens.\n" +
+		"- Run short commands and direct known-file reads normally without overhead.\n"
 	if !withFrontmatter {
 		return body
 	}
-	return "---\ntrigger: model_decision\ndescription: Use tokgon_filter_log for logs >300 lines, tokgon_rank_context when exploring unfamiliar modules, and tokgon_decide for fast System-1 checks.\n---\n\n" + body
+	return "---\ntrigger: always_on\n---\n\n" + body
 }
 
 func companionSkillMarkdown() string {

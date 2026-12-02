@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   author: truongqv12
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Tokgon — System-1 Token Diet & Agent Workflow Auditor
@@ -26,11 +26,11 @@ curl -fsSL https://raw.githubusercontent.com/truongqv12/tokgon/main/install.sh |
 irm https://raw.githubusercontent.com/truongqv12/tokgon/main/install.ps1 | iex
 ```
 
-## When to Call Tokgon MCP Tools
+## When to Call Tokgon (Direct CLI or MCP)
 
-1. **Noisy Outputs / Long Logs (`> 300` lines)** → Call `tokgon_filter_log` (`file_path` or `text`, optional `query`, `max_lines`). Saves `62%–91%` uncached tokens while keeping `100%` of root-cause error lines.
-2. **Unfamiliar Multi-Module Repo or Document Tree** → Call `tokgon_rank_context` (`query`, optional `repo_path`, `top_k`) before opening dozens of files.
-3. **Fast Calibrated Judgments (`0` output tokens)** → Call `tokgon_decide` (`state`, `question`, optional `options`) to get calibrated System-1 `noul` probabilities (`0..1`) or `choice` classifications via the free-first Clef/Jev pool.
+1. **Noisy Outputs / Long Logs (`> 200` lines)** → Pipe or filter via CLI `<cmd> 2>&1 | tokgon filter-log --query "<error>"` / `tokgon filter-log --file <path> --query "<error>"`, or call MCP `tokgon_filter_log`. Saves `62%–91%` uncached tokens while keeping `100%` of root-cause error lines.
+2. **Unfamiliar Multi-Module Repo or Document Tree** → Run `tokgon rank-context --repo <dir> --query "<task>"` or call MCP `tokgon_rank_context` before opening dozens of files.
+3. **Fast Calibrated Judgments (`0` output tokens)** → Call MCP `tokgon_decide` (`state`, `question`, optional `options`) to get calibrated System-1 `noul` probabilities (`0..1`) or `choice` classifications via the free-first Clef/Jev pool.
 
 ## Core CLI Commands
 

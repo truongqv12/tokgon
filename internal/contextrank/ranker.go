@@ -50,13 +50,31 @@ type Result struct {
 	NeuronsUsed         float64     `json:"neurons_used"`
 }
 
+type RankOptions struct {
+	RepoRoot    string
+	Query       string
+	TopK        int
+	SessionID   string
+	IsSynthetic bool
+}
+
 // Rank searches a repository locally (via ripgrep if installed, or pure-Go fallback on minimal CentOS/Linux)
 // and reranks top candidates using Clef/Jev so the coding agent reads only the 5-8 relevant files instead of 30+.
 func Rank(ctx context.Context, repoRoot, query string, topK int, eng *decision.Engine, st *store.Store) (Result, error) {
+	return RankWithOptions(ctx, RankOptions{
+		RepoRoot: repoRoot,
+		Query:    query,
+		TopK:     topK,
+	}, eng, st)
+}
+
+func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine, st *store.Store) (Result, error) {
 	start := time.Now()
+	topK := opts.TopK
 	if topK <= 0 {
 		topK = 8
 	}
+	repoRoot := opts.RepoRoot
 	if repoRoot == "" {
 		repoRoot, _ = os.Getwd()
 	}
@@ -64,7 +82,12 @@ func Rank(ctx context.Context, repoRoot, query string, topK int, eng *decision.E
 	if err != nil {
 		return Result{}, err
 	}
+	sessionID := strings.TrimSpace(opts.SessionID)
+	if !opts.IsSynthetic && sessionID == "" && st != nil {
+		sessionID = st.ResolveActiveSessionForPath(absRoot)
+	}
 
+	query := opts.Query
 	terms := extractQueryTerms(query)
 	candidates := gatherCandidates(ctx, absRoot, terms)
 
@@ -84,6 +107,9 @@ func Rank(ctx context.Context, repoRoot, query string, topK int, eng *decision.E
 
 	pool := candidates[:limitPool]
 	providerUsed := "local-bm25"
+	modelUsed := "deterministic"
+	inTokUsed := int(allCandBytes / 4)
+	cacheHitUsed := false
 	var neuronsUsed float64
 
 	// Semantic batch rerank with Clef Flash / Jev on top 12 candidates (<10KB redacted summary)
@@ -116,17 +142,23 @@ func Rank(ctx context.Context, repoRoot, query string, topK int, eng *decision.E
 
 		cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		resp, err := eng.Decide(cctx, decision.Request{
-			Caller: "rank_context",
-			State:  sb.String(),
+			Caller:    "rank_context",
+			SessionID: sessionID,
+			State:     sb.String(),
 			StateObj: map[string]any{
 				"task_query": cleanQuery,
 				"files":      filesObj,
 			},
-			Questions: questions,
+			Questions:   questions,
+			SuppressLog: true,
+			IsSynthetic: opts.IsSynthetic,
 		})
 		cancel()
 		if err == nil {
 			providerUsed = resp.Provider
+			modelUsed = resp.Model
+			inTokUsed = resp.InputTokens
+			cacheHitUsed = resp.CacheHit
 			neuronsUsed = resp.NeuronsUsed
 			for i := 0; i < rerankN; i++ {
 				key := fmt.Sprintf("f_%d", i)
@@ -170,17 +202,41 @@ func Rank(ctx context.Context, repoRoot, query string, topK int, eng *decision.E
 		NeuronsUsed:      neuronsUsed,
 	}
 
-	if st != nil && avoidedTok > 0 {
-		_ = st.RecordLogFilterEvent(store.LogFilterEvent{
-			Source:         "rank_context:" + filepath.Base(absRoot),
-			Provider:       providerUsed,
-			RawBytes:       int(allCandBytes),
-			FilteredBytes:  int(keptBytes),
-			RawTokens:      int(allCandBytes / 4),
-			FilteredTokens: int(keptBytes / 4),
-			TokensSaved:    avoidedTok,
-			LatencyMs:      res.LatencyMs,
-			NeuronsUsed:    neuronsUsed,
+	if !opts.IsSynthetic && st != nil {
+		if avoidedTok > 0 {
+			_ = st.RecordLogFilterEvent(store.LogFilterEvent{
+				SessionID:      sessionID,
+				Source:         "rank_context:" + filepath.Base(absRoot),
+				Provider:       providerUsed,
+				RawBytes:       int(allCandBytes),
+				FilteredBytes:  int(keptBytes),
+				RawTokens:      int(allCandBytes / 4),
+				FilteredTokens: int(keptBytes / 4),
+				TokensSaved:    avoidedTok,
+				LatencyMs:      res.LatencyMs,
+				NeuronsUsed:    neuronsUsed,
+			})
+		}
+		epName := decision.ExtractEndpointTag(providerUsed)
+		if strings.HasPrefix(providerUsed, "local-") {
+			epName = "local-go"
+		}
+		human := fmt.Sprintf("%d -> top %d files (-%d tok)", totalCands, len(pool), avoidedTok)
+		st.RecordDecisionLog(store.DecisionLogRecord{
+			SessionID:       sessionID,
+			Caller:          "rank_context",
+			Provider:        providerUsed,
+			EndpointName:    epName,
+			Model:           modelUsed,
+			QuestionSummary: fmt.Sprintf("%d -> top %d files", totalCands, len(pool)),
+			AnswerSummary:   fmt.Sprintf("-%d tok", avoidedTok),
+			HumanSummary:    human,
+			TokensSaved:     avoidedTok,
+			InputTokens:     inTokUsed,
+			NeuronsUsed:     neuronsUsed,
+			LatencyMs:       res.LatencyMs,
+			CacheHit:        cacheHitUsed,
+			Status:          "ok",
 		})
 	}
 	return res, nil

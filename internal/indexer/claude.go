@@ -43,15 +43,28 @@ type claudeLine struct {
 
 func ParseClaudeSession(path string, fi os.FileInfo) (store.SessionRecord, bool) {
 	baseName := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-	isSubagent := strings.Contains(filepath.ToSlash(strings.ToLower(path)), "/subagents/") || strings.HasPrefix(baseName, "agent-")
+	slashPath := filepath.ToSlash(path)
+	lowSlash := strings.ToLower(slashPath)
+	isSubagent := strings.Contains(lowSlash, "/subagents/") || strings.HasPrefix(baseName, "agent-")
+	parentSessionID := ""
+	workerRole := ""
+	if idx := strings.Index(lowSlash, "/subagents/"); idx > 0 {
+		parentDir := filepath.Base(slashPath[:idx])
+		if parentDir != "" && parentDir != "." && parentDir != "/" {
+			parentSessionID = "claude:" + parentDir
+			workerRole = baseName
+		}
+	}
 
 	rec := store.SessionRecord{
-		SessionID:     "claude:" + baseName,
-		Agent:         "claude",
-		IsSubagent:    isSubagent,
-		SourceFile:    path,
-		FileMtimeUnix: fi.ModTime().Unix(),
-		FileSizeBytes: fi.Size(),
+		SessionID:       "claude:" + baseName,
+		Agent:           "claude",
+		IsSubagent:      isSubagent,
+		ParentSessionID: parentSessionID,
+		WorkerRole:      workerRole,
+		SourceFile:      path,
+		FileMtimeUnix:   fi.ModTime().Unix(),
+		FileSizeBytes:   fi.Size(),
 	}
 
 	// Deduplicate Claude streaming chunks that share the same message.id!
@@ -256,6 +269,14 @@ func classifyClaudeTool(name string, rawInput json.RawMessage, rec *store.Sessio
 		cmd := getStr("command")
 		if testCmdRegex.MatchString(cmd) {
 			rec.TestRuns++
+		}
+		if tokgonCmdRegex.MatchString(cmd) {
+			rec.TokgonCalls++
+		}
+	default:
+		lowName := strings.ToLower(name)
+		if strings.HasPrefix(lowName, "mcp__tokgon") || strings.HasPrefix(lowName, "tokgon_") {
+			rec.TokgonCalls++
 		}
 	}
 }

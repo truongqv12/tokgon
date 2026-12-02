@@ -39,6 +39,7 @@ type TurnEvidence struct {
 	LastCommandError  string
 	GitDiffStat       string
 	AssistantReply    string
+	IsReplay          bool
 }
 
 type EvalOutcome struct {
@@ -96,11 +97,22 @@ func EvaluateEvidence(ctx context.Context, cfg config.Settings, eng *decision.En
 	if allowCloud && eng != nil {
 		state := buildStateSummary(ev)
 		stateObj := buildStateObject(ev)
+		fullSID := strings.TrimSpace(ev.SessionID)
+		if fullSID != "" && !strings.Contains(fullSID, ":") {
+			if ev.Agent == "antigravity" {
+				fullSID = "agy:" + fullSID
+			} else if ev.Agent != "" {
+				fullSID = ev.Agent + ":" + fullSID
+			}
+		}
 		cctx, cancel := context.WithTimeout(ctx, 6*time.Second)
 		resp, err := eng.Decide(cctx, decision.Request{
-			Caller:   "stop_gate",
-			State:    state,
-			StateObj: stateObj,
+			Caller:      "stop_gate",
+			SessionID:   fullSID,
+			State:       state,
+			StateObj:    stateObj,
+			SuppressLog: true,
+			IsSynthetic: ev.IsReplay,
 			Questions: map[string]decision.Question{
 				"unfinished_tasks": {
 					Type:         decision.QuestionNoul,
@@ -154,6 +166,27 @@ func EvaluateEvidence(ctx context.Context, cfg config.Settings, eng *decision.En
 				if len(reasons) == 0 {
 					reasons = append(reasons, fmt.Sprintf("Below completion acceptance threshold (%.0f%%).", combinedIncomplete*100))
 				}
+			}
+
+			if !ev.IsReplay {
+				human := fmt.Sprintf("PASS (%d edited, %d verified)", codeEdits, ev.VerifyCommandsRun)
+				if verdict == "incomplete" {
+					human = fmt.Sprintf("INCOMPLETE (risk %.0f%%)", combinedIncomplete*100)
+				}
+				eng.RecordLog(store.DecisionLogRecord{
+					SessionID:       fullSID,
+					Caller:          "stop_gate",
+					Provider:        resp.Provider,
+					Model:           resp.Model,
+					QuestionSummary: fmt.Sprintf("%d files, %d checks", codeEdits, ev.VerifyCommandsRun),
+					AnswerSummary:   strings.ToUpper(verdict),
+					HumanSummary:    human,
+					InputTokens:     resp.InputTokens,
+					NeuronsUsed:     resp.NeuronsUsed,
+					LatencyMs:       resp.LatencyMs,
+					CacheHit:        resp.CacheHit,
+					Status:          "ok",
+				})
 			}
 
 			return EvalOutcome{

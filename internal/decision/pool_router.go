@@ -175,7 +175,11 @@ func (p *PoolProvider) Decide(ctx context.Context, req Request) (Response, error
 			resp.Provider = fmt.Sprintf("%s[%s]", resp.Provider, cand.ep.Name)
 
 			if p.st != nil {
-				p.st.RecordEndpointSuccess(cand.ep.Name, inTok, neurons, latMs)
+				if req.IsSynthetic {
+					p.st.RecordEndpointPing(cand.ep.Name, latMs, "")
+				} else {
+					p.st.RecordEndpointSuccess(cand.ep.Name, inTok, neurons, latMs)
+				}
 			}
 			return resp, nil
 		}

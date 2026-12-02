@@ -114,10 +114,11 @@ func RunSavingsBenchmark(ctx context.Context, _ config.Settings, st *store.Store
 	var recallSum float64
 	for _, item := range rawBlobs {
 		res, err := logfilter.Compress(ctx, logfilter.Options{
-			Text:     item.Text,
-			Query:    item.PromptHint,
-			MaxLines: 75,
-			Source:   "bench_ab", // do not pollute live log_filter_events!
+			Text:        item.Text,
+			Query:       item.PromptHint,
+			MaxLines:    75,
+			Source:      "bench_ab",
+			IsSynthetic: true,
 		}, eng, nil)
 		if err != nil {
 			continue
@@ -171,7 +172,12 @@ func RunSavingsBenchmark(ctx context.Context, _ config.Settings, st *store.Store
 
 	var ctxRecallSum float64
 	for _, ct := range ctxTargets {
-		rk, err := contextrank.Rank(ctx, ct.RepoPath, ct.FirstPrompt, 8, eng, nil)
+		rk, err := contextrank.RankWithOptions(ctx, contextrank.RankOptions{
+			RepoRoot:    ct.RepoPath,
+			Query:       ct.FirstPrompt,
+			TopK:        8,
+			IsSynthetic: true,
+		}, eng, nil)
 		if err != nil || len(rk.RankedFiles) == 0 {
 			continue
 		}

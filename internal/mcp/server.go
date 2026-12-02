@@ -175,6 +175,7 @@ func executeMCPTool(name string, args map[string]any, _ config.Settings, st *sto
 		fp, _ := args["file_path"].(string)
 		txt, _ := args["text"].(string)
 		q, _ := args["query"].(string)
+		sid, _ := args["session_id"].(string)
 		maxL := 80
 		if v, ok := args["max_lines"].(float64); ok && v > 0 {
 			maxL = int(v)
@@ -183,11 +184,12 @@ func executeMCPTool(name string, args map[string]any, _ config.Settings, st *sto
 			return "Error: provide either file_path or text.", true
 		}
 		res, err := logfilter.Compress(context.Background(), logfilter.Options{
-			Text:     txt,
-			FilePath: fp,
-			Query:    q,
-			MaxLines: maxL,
-			Source:   "mcp",
+			Text:      txt,
+			FilePath:  fp,
+			Query:     q,
+			MaxLines:  maxL,
+			Source:    "mcp",
+			SessionID: sid,
 		}, eng, st)
 		if err != nil {
 			return "Error reading/filtering log: " + err.Error(), true
@@ -199,6 +201,7 @@ func executeMCPTool(name string, args map[string]any, _ config.Settings, st *sto
 	case "tokgon_rank_context":
 		q, _ := args["query"].(string)
 		rp, _ := args["repo_path"].(string)
+		sid, _ := args["session_id"].(string)
 		topK := 8
 		if v, ok := args["top_k"].(float64); ok && v > 0 {
 			topK = int(v)
@@ -206,7 +209,12 @@ func executeMCPTool(name string, args map[string]any, _ config.Settings, st *sto
 		if strings.TrimSpace(q) == "" {
 			return "Error: query is required.", true
 		}
-		res, err := contextrank.Rank(context.Background(), rp, q, topK, eng, st)
+		res, err := contextrank.RankWithOptions(context.Background(), contextrank.RankOptions{
+			RepoRoot:  rp,
+			Query:     q,
+			TopK:      topK,
+			SessionID: sid,
+		}, eng, st)
 		if err != nil {
 			return "Context rank error: " + err.Error(), true
 		}
@@ -228,11 +236,17 @@ func executeMCPTool(name string, args map[string]any, _ config.Settings, st *sto
 	case "tokgon_decide":
 		state, _ := args["state"].(string)
 		question, _ := args["question"].(string)
+		sid, _ := args["session_id"].(string)
 		if strings.TrimSpace(state) == "" || strings.TrimSpace(question) == "" {
 			return "Error: state and question are required.", true
 		}
 		if eng == nil {
 			return "Decision provider not configured yet. Run `tokgon auth cloudflare` or `tokgon auth jev`.", true
+		}
+		if sid == "" && st != nil {
+			if cwd, err := os.Getwd(); err == nil {
+				sid = st.ResolveActiveSessionForPath(cwd)
+			}
 		}
 		q := decision.Question{
 			Type:         decision.QuestionNoul,
@@ -247,9 +261,11 @@ func executeMCPTool(name string, args map[string]any, _ config.Settings, st *sto
 			}
 		}
 		resp, err := eng.Decide(context.Background(), decision.Request{
-			Caller:    "mcp_decide",
-			State:     state,
-			Questions: map[string]decision.Question{"decision": q},
+			Caller:       "mcp_decide",
+			SessionID:    sid,
+			HumanSummary: question,
+			State:        state,
+			Questions:    map[string]decision.Question{"decision": q},
 		})
 		if err != nil {
 			return "Decision error: " + err.Error(), true

@@ -12,10 +12,11 @@ import (
 )
 
 type DimensionScore struct {
-	Name    string  `json:"name"`
-	Score   int     `json:"score"` // 0..100
-	Metric  string  `json:"metric"`
-	Finding string  `json:"finding"`
+	Key     string `json:"key"`
+	Name    string `json:"name"`
+	Score   int    `json:"score"` // 0..100
+	Metric  string `json:"metric"`
+	Finding string `json:"finding"`
 }
 
 type SessionFinding struct {
@@ -134,11 +135,11 @@ func Generate(ctx context.Context, st *store.Store, eng *decision.Engine, days i
 	}
 
 	rep.Dimensions = []DimensionScore{
-		{Name: "Prompt Cache Preservation", Score: cacheScore, Metric: fmt.Sprintf("%.1f%% hit", ov.CacheHitRatioPct), Finding: cacheFinding},
-		{Name: "File Read Efficiency", Score: readScore, Metric: fmt.Sprintf("%.1f%% dup reads", ov.DuplicateReadPct), Finding: readFinding},
-		{Name: "Edit Precision (Low Rework)", Score: reworkScore, Metric: fmt.Sprintf("%.1f%% rework", reworkRatio), Finding: reworkFinding},
-		{Name: "Terminal & Log Hygiene", Score: logScore, Metric: fmt.Sprintf("%.1f huge/sess", avgHugePerSess), Finding: logFinding},
-		{Name: "Verification Discipline", Score: verifyScore, Metric: fmt.Sprintf("%.0f%% verified", verifyPct), Finding: verifyFinding},
+		{Key: "cache", Name: "Prompt Cache Preservation", Score: cacheScore, Metric: fmt.Sprintf("%.1f%% hit", ov.CacheHitRatioPct), Finding: cacheFinding},
+		{Key: "read", Name: "File Read Efficiency", Score: readScore, Metric: fmt.Sprintf("%.1f%% dup reads", ov.DuplicateReadPct), Finding: readFinding},
+		{Key: "rework", Name: "Edit Precision (Low Rework)", Score: reworkScore, Metric: fmt.Sprintf("%.1f%% rework", reworkRatio), Finding: reworkFinding},
+		{Key: "logs", Name: "Terminal & Log Hygiene", Score: logScore, Metric: fmt.Sprintf("%.1f huge/sess", avgHugePerSess), Finding: logFinding},
+		{Key: "verify", Name: "Verification Discipline", Score: verifyScore, Metric: fmt.Sprintf("%.0f%% verified", verifyPct), Finding: verifyFinding},
 	}
 
 	rep.OverallScore = (cacheScore*25 + readScore*25 + reworkScore*20 + logScore*15 + verifyScore*15) / 100
@@ -218,6 +219,8 @@ func Generate(ctx context.Context, st *store.Store, eng *decision.Engine, days i
 		resp, err := eng.Decide(cctx, decision.Request{
 			Caller:           "audit",
 			SuppressCacheLog: true,
+			SuppressLog:      true,
+			IsSynthetic:      true,
 			State:            state,
 			Questions: map[string]decision.Question{
 				"top_bottleneck": {

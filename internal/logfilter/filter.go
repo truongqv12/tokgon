@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -21,11 +22,13 @@ var (
 )
 
 type Options struct {
-	Text     string
-	FilePath string
-	Query    string
-	MaxLines int
-	Source   string
+	Text        string
+	FilePath    string
+	Query       string
+	MaxLines    int
+	Source      string
+	SessionID   string
+	IsSynthetic bool
 }
 
 type Result struct {
@@ -66,6 +69,18 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 	}
 	if source == "" {
 		source = "inline"
+	}
+	sessionID := strings.TrimSpace(opts.SessionID)
+	if !opts.IsSynthetic && sessionID == "" && st != nil {
+		probeDir := ""
+		if opts.FilePath != "" {
+			probeDir = filepath.Dir(opts.FilePath)
+		} else if cwd, err := os.Getwd(); err == nil {
+			probeDir = cwd
+		}
+		if probeDir != "" {
+			sessionID = st.ResolveActiveSessionForPath(probeDir)
+		}
 	}
 	maxLines := opts.MaxLines
 	if maxLines <= 0 {
@@ -112,7 +127,9 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 			TokensSaved:    saved,
 			LatencyMs:      time.Since(start).Milliseconds(),
 		}
-		recordFilter(st, source, res)
+		if !opts.IsSynthetic {
+			recordFilter(st, sessionID, source, res, "deterministic", res.RawTokens, false)
+		}
 		return res, nil
 	}
 
@@ -161,6 +178,9 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 	}
 
 	providerUsed := "local-filter"
+	modelUsed := "deterministic"
+	inTokUsed := rawTokens
+	cacheHitUsed := false
 	var neuronsUsed float64
 
 	// Stage 3: Optional Clef Flash semantic re-scoring on top candidate chunks (up to 12 chunks, <10KB)
@@ -209,14 +229,20 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 
 		cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		resp, err := eng.Decide(cctx, decision.Request{
-			Caller:    "filter_log",
-			State:     stateBuilder.String(),
-			StateObj:  stateObj,
-			Questions: questions,
+			Caller:      "filter_log",
+			SessionID:   sessionID,
+			State:       stateBuilder.String(),
+			StateObj:    stateObj,
+			Questions:   questions,
+			SuppressLog: true,
+			IsSynthetic: opts.IsSynthetic,
 		})
 		cancel()
 		if err == nil {
 			providerUsed = resp.Provider
+			modelUsed = resp.Model
+			inTokUsed = resp.InputTokens
+			cacheHitUsed = resp.CacheHit
 			neuronsUsed = resp.NeuronsUsed
 			for _, idx := range candIdx {
 				key := fmt.Sprintf("chunk_%d", chunks[idx].Index)
@@ -275,7 +301,9 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 		LatencyMs:      time.Since(start).Milliseconds(),
 		NeuronsUsed:    neuronsUsed,
 	}
-	recordFilter(st, source, res)
+	if !opts.IsSynthetic {
+		recordFilter(st, sessionID, source, res, modelUsed, inTokUsed, cacheHitUsed)
+	}
 	return res, nil
 }
 
@@ -315,11 +343,12 @@ func deduplicateLines(lines []string) []string {
 	return out
 }
 
-func recordFilter(st *store.Store, source string, r Result) {
+func recordFilter(st *store.Store, sessionID, source string, r Result, model string, inputTok int, cacheHit bool) {
 	if st == nil {
 		return
 	}
 	_ = st.RecordLogFilterEvent(store.LogFilterEvent{
+		SessionID:      sessionID,
 		Source:         source,
 		Provider:       r.Provider,
 		RawBytes:       r.RawBytes,
@@ -330,19 +359,27 @@ func recordFilter(st *store.Store, source string, r Result) {
 		LatencyMs:      r.LatencyMs,
 		NeuronsUsed:    r.NeuronsUsed,
 	})
+	epName := decision.ExtractEndpointTag(r.Provider)
 	if strings.HasPrefix(r.Provider, "local-") {
-		st.RecordDecisionLog(store.DecisionLogRecord{
-			Caller:          "filter_log",
-			Provider:        r.Provider,
-			EndpointName:    "local-go",
-			Model:           "deterministic",
-			QuestionSummary: fmt.Sprintf("%d -> %d lines", r.RawLines, r.KeptLines),
-			AnswerSummary:   fmt.Sprintf("-%d tok saved", r.TokensSaved),
-			InputTokens:     r.RawTokens,
-			LatencyMs:       r.LatencyMs,
-			Status:          "ok",
-		})
+		epName = "local-go"
 	}
+	human := fmt.Sprintf("%d -> %d lines (-%d tok)", r.RawLines, r.KeptLines, r.TokensSaved)
+	st.RecordDecisionLog(store.DecisionLogRecord{
+		SessionID:       sessionID,
+		Caller:          "filter_log",
+		Provider:        r.Provider,
+		EndpointName:    epName,
+		Model:           model,
+		QuestionSummary: fmt.Sprintf("%d -> %d lines", r.RawLines, r.KeptLines),
+		AnswerSummary:   fmt.Sprintf("-%d tok", r.TokensSaved),
+		HumanSummary:    human,
+		TokensSaved:     r.TokensSaved,
+		InputTokens:     inputTok,
+		NeuronsUsed:     r.NeuronsUsed,
+		LatencyMs:       r.LatencyMs,
+		CacheHit:        cacheHit,
+		Status:          "ok",
+	})
 }
 
 func maxInt(a, b int) int {

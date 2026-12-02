@@ -239,6 +239,9 @@ func classifyCodexTool(name, rawArgs string, rec *store.SessionRecord, reads, ed
 		if testCmdRegex.MatchString(cmdStr) {
 			rec.TestRuns++
 		}
+		if tokgonCmdRegex.MatchString(cmdStr) {
+			rec.TokgonCalls++
+		}
 	case "apply_patch":
 		rec.FileEdits++
 		patch, _ := args["patch"].(string)
@@ -258,6 +261,11 @@ func classifyCodexTool(name, rawArgs string, rec *store.SessionRecord, reads, ed
 		rec.FileReads++
 		if fp, ok := args["file_path"].(string); ok && fp != "" {
 			reads[strings.ToLower(fp)]++
+		}
+	default:
+		lowName := strings.ToLower(name)
+		if strings.Contains(lowName, "tokgon") {
+			rec.TokgonCalls++
 		}
 	}
 }

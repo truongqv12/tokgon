@@ -196,6 +196,12 @@ func classifyAgyTool(name string, rawArgs json.RawMessage, rec *store.SessionRec
 	}
 
 	switch name {
+	case "call_mcp_tool":
+		srv := strings.ToLower(getStr("ServerName", "server_name"))
+		tname := strings.ToLower(getStr("ToolName", "tool_name"))
+		if srv == "tokgon" || strings.HasPrefix(tname, "tokgon_") {
+			rec.TokgonCalls++
+		}
 	case "read_file", "view_file", "view_file_outline", "view_code_item":
 		rec.FileReads++
 		if fp := getStr("Path", "AbsolutePath", "File"); fp != "" {
@@ -225,6 +231,14 @@ func classifyAgyTool(name string, rawArgs json.RawMessage, rec *store.SessionRec
 		cmd := getStr("CommandLine")
 		if testCmdRegex.MatchString(cmd) {
 			rec.TestRuns++
+		}
+		if tokgonCmdRegex.MatchString(cmd) {
+			rec.TokgonCalls++
+		}
+	default:
+		lowName := strings.ToLower(name)
+		if strings.HasPrefix(lowName, "tokgon_") || strings.HasPrefix(lowName, "mcp_tokgon") || strings.HasPrefix(lowName, "mcp__tokgon") {
+			rec.TokgonCalls++
 		}
 	}
 }

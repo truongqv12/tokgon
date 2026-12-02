@@ -2,6 +2,7 @@ package indexer
 
 import (
 	"bufio"
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 const LargeOutputBytesThreshold = 10000 // ~2,500+ tokens in a single tool output
 
 var testCmdRegex = regexp.MustCompile(`(?i)\b(go\s+test|npm\s+test|pnpm\s+test|yarn\s+test|npx\s+(vitest|jest|playwright)|vitest|pytest|cargo\s+test|dotnet\s+test|gradle\s+test|mvn\s+test)\b`)
+var tokgonCmdRegex = regexp.MustCompile(`(?i)\btokgon(?:\.exe)?\s+(filter-log|rank-context|decide)\b`)
 
 type SyncSummary struct {
 	ClaudeScanned      int   `json:"claude_scanned"`
@@ -73,13 +75,17 @@ func SyncAll(st *store.Store, force bool) (SyncSummary, error) {
 	}
 
 	// 2. Scan Antigravity (~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl)
+	var agyLinks []store.SubagentLink
 	agyBrain := filepath.Join(home, ".gemini", "antigravity", "brain")
 	if entries, err := os.ReadDir(agyBrain); err == nil {
 		for _, ent := range entries {
 			if !ent.IsDir() {
 				continue
 			}
-			tPath := filepath.Join(agyBrain, ent.Name(), ".system_generated", "logs", "transcript.jsonl")
+			convDir := filepath.Join(agyBrain, ent.Name())
+			agyLinks = append(agyLinks, CollectAntigravityLinks(ent.Name(), convDir)...)
+
+			tPath := filepath.Join(convDir, ".system_generated", "logs", "transcript.jsonl")
 			fi, err := os.Stat(tPath)
 			if err != nil || fi.Size() == 0 {
 				continue
@@ -133,8 +139,90 @@ func SyncAll(st *store.Store, force bool) (SyncSummary, error) {
 	if err := flush(); err != nil {
 		return sum, err
 	}
+	if len(agyLinks) > 0 {
+		_ = st.ApplySubagentLinks(agyLinks)
+	}
 	sum.ElapsedMs = time.Since(start).Milliseconds()
 	return sum, nil
+}
+
+// CollectAntigravityLinks reads .system_generated/subagents/*.json and .system_generated/swarm/members.json
+// to map child subagents & swarm workers back to their coordinator conversation.
+func CollectAntigravityLinks(convID, convDir string) []store.SubagentLink {
+	parentID := "agy:" + convID
+	var links []store.SubagentLink
+
+	// A. Standard subagents (.system_generated/subagents/*.json)
+	subDir := filepath.Join(convDir, ".system_generated", "subagents")
+	if files, err := os.ReadDir(subDir); err == nil {
+		for _, f := range files {
+			if f.IsDir() || !strings.HasSuffix(strings.ToLower(f.Name()), ".json") {
+				continue
+			}
+			raw, err := os.ReadFile(filepath.Join(subDir, f.Name()))
+			if err != nil {
+				continue
+			}
+			var desc struct {
+				ConversationID     string `json:"conversationId"`
+				SubagentDescriptor struct {
+					TypeName string `json:"typeName"`
+					Role     string `json:"role"`
+				} `json:"subagentDescriptor"`
+			}
+			if json.Unmarshal(raw, &desc) == nil && desc.ConversationID != "" && desc.ConversationID != convID {
+				role := strings.TrimSpace(desc.SubagentDescriptor.Role)
+				if role == "" {
+					role = strings.TrimSpace(desc.SubagentDescriptor.TypeName)
+				}
+				links = append(links, store.SubagentLink{
+					ChildSessionID:  "agy:" + desc.ConversationID,
+					ParentSessionID: parentID,
+					WorkerRole:      role,
+				})
+			}
+		}
+	}
+
+	// B. Native /swarm sessions (.system_generated/swarm/members.json)
+	swarmPath := filepath.Join(convDir, ".system_generated", "swarm", "members.json")
+	if raw, err := os.ReadFile(swarmPath); err == nil {
+		var sm struct {
+			Title   string `json:"title"`
+			Members map[string]struct {
+				ConversationID string `json:"conversation_id"`
+				Role           string `json:"role"`
+			} `json:"members"`
+		}
+		if json.Unmarshal(raw, &sm) == nil {
+			title := strings.TrimSpace(sm.Title)
+			if title != "" && len(sm.Members) == 0 {
+				links = append(links, store.SubagentLink{
+					ParentSessionID: parentID,
+					ParentTitle:     title,
+				})
+			}
+			for memberName, m := range sm.Members {
+				if m.ConversationID == "" {
+					continue
+				}
+				if m.ConversationID == convID || strings.EqualFold(memberName, "coordinator") || strings.EqualFold(m.Role, "coordinator") {
+					links = append(links, store.SubagentLink{
+						ParentSessionID: parentID,
+						ParentTitle:     title,
+					})
+					continue
+				}
+				links = append(links, store.SubagentLink{
+					ChildSessionID:  "agy:" + m.ConversationID,
+					ParentSessionID: parentID,
+					WorkerRole:      memberName,
+					ParentTitle:     title,
+				})
+			}
+		}
+	}
+	return links
 }
 
 // readJSONLLines safely reads arbitrarily long JSONL lines (up to 64MB per line) without bufio.Scanner ErrTooLong.

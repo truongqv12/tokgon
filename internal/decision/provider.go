@@ -46,6 +46,9 @@ type Answer struct {
 
 type Request struct {
 	Caller           string              `json:"caller,omitempty"`
+	SessionID        string              `json:"session_id,omitempty"`
+	HumanSummary     string              `json:"human_summary,omitempty"`
+	TokensSaved      int                 `json:"tokens_saved,omitempty"`
 	Model            string              `json:"model,omitempty"`
 	State            string              `json:"state"`
 	StateObj         map[string]any      `json:"state_obj,omitempty"` // Native structured JSON state for Jev System One
@@ -53,6 +56,8 @@ type Request struct {
 	BypassCap        bool                `json:"-"`
 	BypassCache      bool                `json:"-"`
 	SuppressCacheLog bool                `json:"-"`
+	SuppressLog      bool                `json:"-"`
+	IsSynthetic      bool                `json:"-"`
 }
 
 type Response struct {
@@ -83,6 +88,19 @@ type Engine struct {
 
 func NewEngine(cfg config.Settings, st *store.Store, provider Provider) *Engine {
 	return &Engine{cfg: cfg, st: st, provider: provider}
+}
+
+func (e *Engine) RecordLog(rec store.DecisionLogRecord) {
+	if e != nil && e.st != nil {
+		if rec.EndpointName == "" {
+			rec.EndpointName = extractEndpointTag(rec.Provider)
+		}
+		e.st.RecordDecisionLog(rec)
+	}
+}
+
+func ExtractEndpointTag(prov string) string {
+	return extractEndpointTag(prov)
 }
 
 func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
@@ -121,19 +139,23 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 				cached.CacheHit = true
 				cached.LatencyMs = 0
 				cached.NeuronsUsed = 0
-				if !req.SuppressCacheLog {
+				if !req.SuppressCacheLog && !req.SuppressLog && !req.IsSynthetic {
 					e.st.RecordDecisionLog(store.DecisionLogRecord{
+						SessionID:       req.SessionID,
 						Caller:          caller,
 						Provider:        cached.Provider,
 						EndpointName:    extractEndpointTag(cached.Provider),
 						Model:           cached.Model,
 						QuestionSummary: qSum,
 						AnswerSummary:   summarizeAnswers(cached.Answers),
+						HumanSummary:    req.HumanSummary,
+						TokensSaved:     req.TokensSaved,
 						InputTokens:     0,
 						NeuronsUsed:     0,
 						LatencyMs:       0,
 						CacheHit:        true,
 						Status:          "ok",
+						IsSynthetic:     req.IsSynthetic,
 					})
 				}
 				return cached, nil
@@ -155,15 +177,18 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 	start := time.Now()
 	resp, err := e.provider.Decide(ctx, req)
 	if err != nil {
-		if e.st != nil {
+		if e.st != nil && !req.SuppressLog && !req.IsSynthetic {
 			e.st.RecordDecisionLog(store.DecisionLogRecord{
+				SessionID:       req.SessionID,
 				Caller:          caller,
 				Provider:        e.provider.Name(),
 				Model:           model,
 				QuestionSummary: qSum,
 				AnswerSummary:   err.Error(),
+				HumanSummary:    req.HumanSummary,
 				LatencyMs:       time.Since(start).Milliseconds(),
 				Status:          "error",
+				IsSynthetic:     req.IsSynthetic,
 			})
 		}
 		return Response{}, err
@@ -179,20 +204,28 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 	}
 
 	if e.st != nil {
-		_ = e.st.AddNeuronUsage(resp.InputTokens, resp.NeuronsUsed)
-		e.st.RecordDecisionLog(store.DecisionLogRecord{
-			Caller:          caller,
-			Provider:        resp.Provider,
-			EndpointName:    extractEndpointTag(resp.Provider),
-			Model:           resp.Model,
-			QuestionSummary: qSum,
-			AnswerSummary:   summarizeAnswers(resp.Answers),
-			InputTokens:     resp.InputTokens,
-			NeuronsUsed:     resp.NeuronsUsed,
-			LatencyMs:       resp.LatencyMs,
-			CacheHit:        false,
-			Status:          "ok",
-		})
+		if !req.IsSynthetic {
+			_ = e.st.AddNeuronUsage(resp.InputTokens, resp.NeuronsUsed)
+		}
+		if !req.SuppressLog && !req.IsSynthetic {
+			e.st.RecordDecisionLog(store.DecisionLogRecord{
+				SessionID:       req.SessionID,
+				Caller:          caller,
+				Provider:        resp.Provider,
+				EndpointName:    extractEndpointTag(resp.Provider),
+				Model:           resp.Model,
+				QuestionSummary: qSum,
+				AnswerSummary:   summarizeAnswers(resp.Answers),
+				HumanSummary:    req.HumanSummary,
+				TokensSaved:     req.TokensSaved,
+				InputTokens:     resp.InputTokens,
+				NeuronsUsed:     resp.NeuronsUsed,
+				LatencyMs:       resp.LatencyMs,
+				CacheHit:        false,
+				Status:          "ok",
+				IsSynthetic:     req.IsSynthetic,
+			})
+		}
 		if e.cfg.CacheTTLHours > 0 {
 			if raw, err := json.Marshal(resp); err == nil {
 				e.st.PutCache(cacheKey, resp.Provider, resp.Model, string(raw), time.Duration(e.cfg.CacheTTLHours)*time.Hour)
