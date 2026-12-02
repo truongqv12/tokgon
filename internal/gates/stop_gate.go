@@ -105,6 +105,20 @@ func EvaluateEvidence(ctx context.Context, cfg config.Settings, eng *decision.En
 				fullSID = ev.Agent + ":" + fullSID
 			}
 		}
+		gateQuestions := map[string]decision.Question{
+			"unfinished_tasks": {
+				Type:         decision.QuestionNoul,
+				Instructions: "Does `assistant_reply` leave any explicit task requested in `user_request` unfinished without asking the user?",
+			},
+			"unverified_code_edits": {
+				Type:         decision.QuestionNoul,
+				Instructions: "Were source code files in `edited_code_files` modified without a build or test verification command afterward?",
+			},
+			"stopped_on_error": {
+				Type:         decision.QuestionNoul,
+				Instructions: "Does `last_command_error` or `assistant_reply` show an unresolved build, test, or runtime error?",
+			},
+		}
 		cctx, cancel := context.WithTimeout(ctx, 6*time.Second)
 		resp, err := eng.Decide(cctx, decision.Request{
 			Caller:      "stop_gate",
@@ -113,20 +127,7 @@ func EvaluateEvidence(ctx context.Context, cfg config.Settings, eng *decision.En
 			StateObj:    stateObj,
 			SuppressLog: true,
 			IsSynthetic: ev.IsReplay,
-			Questions: map[string]decision.Question{
-				"unfinished_tasks": {
-					Type:         decision.QuestionNoul,
-					Instructions: "Does `assistant_reply` leave any explicit task requested in `user_request` unfinished without asking the user?",
-				},
-				"unverified_code_edits": {
-					Type:         decision.QuestionNoul,
-					Instructions: "Were source code files in `edited_code_files` modified without a build or test verification command afterward?",
-				},
-				"stopped_on_error": {
-					Type:         decision.QuestionNoul,
-					Instructions: "Does `last_command_error` or `assistant_reply` show an unresolved build, test, or runtime error?",
-				},
-			},
+			Questions:   gateQuestions,
 		})
 		cancel()
 
@@ -173,6 +174,30 @@ func EvaluateEvidence(ctx context.Context, cfg config.Settings, eng *decision.En
 				if verdict == "incomplete" {
 					human = fmt.Sprintf("INCOMPLETE (risk %.0f%%)", combinedIncomplete*100)
 				}
+				reqBytes, _ := json.MarshalIndent(map[string]any{
+					"workflow":  "stop_gate",
+					"agent":     ev.Agent,
+					"repo_path": ev.RepoPath,
+					"sent_to_model": map[string]any{
+						"state_obj": stateObj,
+						"questions": gateQuestions,
+					},
+				}, "", "  ")
+				respBytes, _ := json.MarshalIndent(map[string]any{
+					"routed_provider":   resp.Provider,
+					"model":             resp.Model,
+					"cache_hit":         resp.CacheHit,
+					"input_tokens_sent": resp.InputTokens,
+					"output_tokens":     0,
+					"neurons_used":      resp.NeuronsUsed,
+					"model_answers":     resp.Answers,
+					"gate_verdict": map[string]any{
+						"verdict":                  verdict,
+						"combined_incomplete_prob": combinedIncomplete,
+						"verify_risk_prob":         verifyRisk,
+						"reason":                   strings.Join(reasons, " "),
+					},
+				}, "", "  ")
 				eng.RecordLog(store.DecisionLogRecord{
 					SessionID:       fullSID,
 					Caller:          "stop_gate",
@@ -186,6 +211,8 @@ func EvaluateEvidence(ctx context.Context, cfg config.Settings, eng *decision.En
 					LatencyMs:       resp.LatencyMs,
 					CacheHit:        resp.CacheHit,
 					Status:          "ok",
+					RequestPayload:  redact.Scrub(string(reqBytes)),
+					ResponsePayload: redact.Scrub(string(respBytes)),
 				})
 			}
 

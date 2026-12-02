@@ -103,6 +103,14 @@ func ExtractEndpointTag(prov string) string {
 	return extractEndpointTag(prov)
 }
 
+func marshalPrettyPayload(v any) string {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return ""
+	}
+	return redact.Scrub(string(b))
+}
+
 func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 	if e.provider == nil {
 		return Response{}, ErrNoCredentials
@@ -131,6 +139,13 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 	if caller == "" {
 		caller = "decide"
 	}
+	reqPayloadJSON := marshalPrettyPayload(map[string]any{
+		"workflow":  caller,
+		"model":     model,
+		"state":     cleanState,
+		"state_obj": req.StateObj,
+		"questions": req.Questions,
+	})
 
 	if e.st != nil && e.cfg.CacheTTLHours > 0 && !req.BypassCache {
 		if cachedJSON, ok := e.st.GetCache(cacheKey); ok {
@@ -140,6 +155,14 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 				cached.LatencyMs = 0
 				cached.NeuronsUsed = 0
 				if !req.SuppressCacheLog && !req.SuppressLog && !req.IsSynthetic {
+					respPayloadJSON := marshalPrettyPayload(map[string]any{
+						"routed_provider": cached.Provider,
+						"model":           cached.Model,
+						"cache_hit":       true,
+						"latency_ms":      0,
+						"output_tokens":   0,
+						"model_answers":   cached.Answers,
+					})
 					e.st.RecordDecisionLog(store.DecisionLogRecord{
 						SessionID:       req.SessionID,
 						Caller:          caller,
@@ -155,6 +178,8 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 						LatencyMs:       0,
 						CacheHit:        true,
 						Status:          "ok",
+						RequestPayload:  reqPayloadJSON,
+						ResponsePayload: respPayloadJSON,
 						IsSynthetic:     req.IsSynthetic,
 					})
 				}
@@ -188,6 +213,8 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 				HumanSummary:    req.HumanSummary,
 				LatencyMs:       time.Since(start).Milliseconds(),
 				Status:          "error",
+				RequestPayload:  reqPayloadJSON,
+				ResponsePayload: marshalPrettyPayload(map[string]any{"error": err.Error()}),
 				IsSynthetic:     req.IsSynthetic,
 			})
 		}
@@ -208,6 +235,16 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 			_ = e.st.AddNeuronUsage(resp.InputTokens, resp.NeuronsUsed)
 		}
 		if !req.SuppressLog && !req.IsSynthetic {
+			respPayloadJSON := marshalPrettyPayload(map[string]any{
+				"routed_provider":   resp.Provider,
+				"model":             resp.Model,
+				"cache_hit":         false,
+				"latency_ms":        resp.LatencyMs,
+				"input_tokens_sent": resp.InputTokens,
+				"output_tokens":     0,
+				"neurons_used":      resp.NeuronsUsed,
+				"model_answers":     resp.Answers,
+			})
 			e.st.RecordDecisionLog(store.DecisionLogRecord{
 				SessionID:       req.SessionID,
 				Caller:          caller,
@@ -223,6 +260,8 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 				LatencyMs:       resp.LatencyMs,
 				CacheHit:        false,
 				Status:          "ok",
+				RequestPayload:  reqPayloadJSON,
+				ResponsePayload: respPayloadJSON,
 				IsSynthetic:     req.IsSynthetic,
 			})
 		}

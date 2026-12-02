@@ -194,6 +194,34 @@
     background: #060a14; border: 1px solid #1e3150; border-radius: 11px;
     max-height: 360px; overflow-y: auto;
   }
+  tr.row-selected td { background: rgba(13, 148, 136, 0.22) !important; }
+  .funnel-box {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
+  }
+  @media (max-width: 900px) { .funnel-box { grid-template-columns: repeat(2, 1fr); } }
+  .funnel-step {
+    background: var(--panel-3); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+  }
+  .funnel-step.funnel-win {
+    border-color: rgba(34, 197, 94, 0.48); background: rgba(20, 83, 45, 0.22);
+  }
+  .payload-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px;
+  }
+  @media (max-width: 980px) { .payload-grid { grid-template-columns: 1fr; } }
+  .payload-pane {
+    background: #060a14; border: 1px solid #1f3354; border-radius: 11px; padding: 13px 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .payload-pre {
+    background: #04070f; border: 1px solid #172742; border-radius: 8px; padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.8px; color: #cbd5e1;
+    max-height: 290px; overflow: auto; white-space: pre-wrap; word-break: break-word; line-height: 1.45;
+  }
+  .prob-list { display: flex; flex-direction: column; gap: 7px; max-height: 210px; overflow-y: auto; padding-right: 4px; }
+  .prob-item {
+    background: rgba(15, 25, 46, 0.78); border: 1px solid rgba(51, 78, 120, 0.5); border-radius: 8px; padding: 7px 10px;
+  }
 
   .chart-bars {
     display: flex; align-items: flex-end; gap: 6px; height: 148px; padding-top: 12px; overflow-x: auto;
@@ -320,6 +348,39 @@
       </div>
     </div>
 
+    <!-- HERO B2: MODEL CALL SHARE (%) & COMPRESSION EFFICIENCY FUNNEL (%) -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title">
+          <span data-i18n="stModelShare">Tỷ Lệ Gọi Các Model Ra Quyết Định (%)</span>
+          <span class="pill pill-agy" id="msTotalBadge">0</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thModelAcct">Model &amp; Khóa xử lý</th>
+                <th class="num" data-i18n="thCallsCnt">Số lượt</th>
+                <th class="num" data-i18n="thSharePct">Tỷ lệ %</th>
+                <th class="num" data-i18n="thAvgLat">Độ trễ TB</th>
+                <th class="num" data-i18n="thSavedPctCol">Tiết kiệm (% nén)</th>
+              </tr>
+            </thead>
+            <tbody id="modelShareBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span data-i18n="stFunnelPct">Thước Đo Hiệu Quả Nén Token (%) &amp; Tỷ Lệ Tác Vụ</span>
+          <span class="pill pill-ready" id="fnNetBadge">0.0%</span>
+        </div>
+        <div class="funnel-box" id="funnelBox"></div>
+        <div id="taskPctBars" style="display:flex;flex-direction:column;gap:9px;"></div>
+      </div>
+    </div>
+
     <!-- HERO C: CLEF & JEV ACCOUNT POOL -->
     <div class="card">
       <div class="section-title">
@@ -389,13 +450,23 @@
               <th data-i18n="thSession">Phiên làm việc</th>
               <th data-i18n="thTask">Tác vụ</th>
               <th data-i18n="thRoute">Chạy qua khóa</th>
-              <th data-i18n="thOutcome">Kết quả thực tế &amp; Token tiết kiệm</th>
-              <th class="num" data-i18n="thInTok">Token vào</th>
+              <th data-i18n="thOutcome">Kết quả thực tế &amp; Tỷ lệ giảm</th>
+              <th class="num" data-i18n="thInTok">Token gửi</th>
               <th class="num" data-i18n="thLat">Độ trễ</th>
+              <th class="num" data-i18n="thInspectCol">Gửi / Nhận</th>
             </tr>
           </thead>
           <tbody id="decisionLogBody"></tbody>
         </table>
+      </div>
+
+      <!-- LIVE SENT / RECEIVED PAYLOAD X-RAY INSPECTOR -->
+      <div id="payloadInspectorWrap" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+        <div class="section-title" style="margin-bottom:8px;">
+          <span data-i18n="stPayloadXray">Soi Chi Tiết Gói Tin Gửi Đi (Request) ↔ Nhận Về (Response)</span>
+          <span id="pxMetaBadge" class="mono" style="font-size:12px;color:var(--muted);"></span>
+        </div>
+        <div id="payloadInspectorBody"></div>
       </div>
     </div>
   </div>
@@ -798,7 +869,39 @@ const I18N = {
     flexSub: 'Tự động ẩn tên thư mục dự án riêng tư khi xuất ảnh để bạn thoải mái chia sẻ.',
     thEmerald: 'Giao diện: Ngọc Lục Bảo', thAurora: 'Giao diện: Tím Cực Quang', thGold: 'Giao diện: Vàng Hổ Phách',
     btnDownloadPng: 'Tải ảnh PNG (1600×900)', btnCopyPng: 'Sao chép ảnh',
-    subStatusFmt: 'v{ver} · Cập nhật lúc {time} · {calls} lượt gọi thật ({clef} Clef · {jev} Jev · {cache} Cache) · {sess} phiên trên máy'
+    subStatusFmt: 'v{ver} · Cập nhật lúc {time} · {calls} lượt gọi thật ({clef} Clef · {jev} Jev · {cache} Cache) · {sess} phiên trên máy',
+
+    stModelShare: 'Tỷ Lệ Gọi Các Model Ra Quyết Định (%)',
+    thModelAcct: 'Model & Khóa xử lý',
+    thCallsCnt: 'Số lượt',
+    thSharePct: 'Tỷ lệ %',
+    thAvgLat: 'Độ trễ TB',
+    thSavedPctCol: 'Tiết kiệm (% nén)',
+    stFunnelPct: 'Thước Đo Hiệu Quả Nén Token (%) & Tỷ Lệ Tác Vụ',
+    fnRawLbl: '1. Dữ liệu thô gốc',
+    fnRawSub: 'Trước khi qua Tokgon (100%)',
+    fnSentLbl: '2. Gửi sang Clef / Jev',
+    fnSentSub: '0 token xuất trả về',
+    fnKeptLbl: '3. Giữ lại cho Agent',
+    fnKeptSub: 'Đã gạn sạch nhiễu',
+    fnWinLbl: '4. Tỷ lệ cắt giảm ròng',
+    fnWinSub: 'Tiết kiệm {saved} tok',
+    fnBadgeFmt: 'Giảm ròng {pct}',
+    msBadgeFmt: 'Tổng {n} lượt (100%)',
+    thInspectCol: 'Gửi / Nhận',
+    btnInspectRow: 'Xem Gửi/Nhận',
+    stPayloadXray: 'Soi Chi Tiết Gói Tin Gửi Đi (Request) ↔ Nhận Về (Response)',
+    pxEmpty: 'Chưa có gói tin thực tế nào. Ngay khi Agent gọi filter-log, rank-context, stop-gate hoặc decide, khung này sẽ tự mở gói tin mới nhất (hoặc bấm "Xem Gửi/Nhận" ở bất kỳ dòng nào) để bạn xem tận mắt toàn bộ nội dung gửi đi và điểm xác suất trả về.',
+    pxSentHdr: '📤 NỘI DUNG GỬI ĐI (Request gửi tới Model)',
+    pxRecvHdr: '📥 NỘI DUNG NHẬN VỀ (Model trả về & Kết quả lọc)',
+    pxCopyReq: 'Chép JSON gửi đi',
+    pxCopyResp: 'Chép JSON nhận về',
+    pxQuestionsLbl: 'Các câu hỏi chấm điểm gửi đi ({n} câu):',
+    pxAnswersLbl: 'Điểm xác suất / Lựa chọn từ Clef & Jev ({n} kết quả):',
+    pxPreviewLbl: 'Nội dung sau khi lọc trả về cho Agent chính:',
+    pxRawJsonLbl: 'Dữ liệu JSON gốc đầy đủ:',
+    sessPctBar: 'Tỷ lệ nén trong phiên: {comp} · Chặn lọc log lớn: {inter}% · Tỷ lệ bước dùng Tokgon: {adopt}%',
+    sessModelSplitLbl: 'Tỷ lệ model ra quyết định trong phiên này:'
   },
 
   en: {
@@ -979,7 +1082,39 @@ const I18N = {
     flexSub: 'Automatically masks private project folder names on the exported image.',
     thEmerald: 'Theme: Cyber Emerald', thAurora: 'Theme: Midnight Violet', thGold: 'Theme: Solar Amber',
     btnDownloadPng: 'Download PNG (1600×900)', btnCopyPng: 'Copy Image',
-    subStatusFmt: 'v{ver} · Updated {time} · {calls} real calls ({clef} Clef · {jev} Jev · {cache} Cache) · {sess} local sessions'
+    subStatusFmt: 'v{ver} · Updated {time} · {calls} real calls ({clef} Clef · {jev} Jev · {cache} Cache) · {sess} local sessions',
+
+    stModelShare: 'Decision Model Call Share (%)',
+    thModelAcct: 'Model & Endpoint',
+    thCallsCnt: 'Calls',
+    thSharePct: 'Share %',
+    thAvgLat: 'Avg RTT',
+    thSavedPctCol: 'Saved (% Reduced)',
+    stFunnelPct: 'Token Compression Funnel (%) & Task Share',
+    fnRawLbl: '1. Raw Baseline Input',
+    fnRawSub: 'Before Tokgon (100%)',
+    fnSentLbl: '2. Sent to Clef / Jev',
+    fnSentSub: '0 output tokens billed',
+    fnKeptLbl: '3. Kept for Main Agent',
+    fnKeptSub: 'Filtered high-signal',
+    fnWinLbl: '4. Net Reduction %',
+    fnWinSub: 'Saved {saved} tok',
+    fnBadgeFmt: 'Net {pct}',
+    msBadgeFmt: '{n} calls (100%)',
+    thInspectCol: 'Sent / Recv',
+    btnInspectRow: 'Inspect',
+    stPayloadXray: 'Live Request (Sent) ↔ Response (Received) Payload Inspector',
+    pxEmpty: 'No real payloads recorded yet. As soon as an agent runs filter-log, rank-context, stop-gate, or decide, this inspector automatically loads the latest call (or click "Inspect" on any row) to show exact outbound JSON and inbound model probabilities.',
+    pxSentHdr: '📤 SENT PAYLOAD (Outbound Request to Model)',
+    pxRecvHdr: '📥 RECEIVED PAYLOAD (Model Answers & Filtered Output)',
+    pxCopyReq: 'Copy Request JSON',
+    pxCopyResp: 'Copy Response JSON',
+    pxQuestionsLbl: 'Questions sent to model ({n}):',
+    pxAnswersLbl: 'Calibrated probabilities / choices returned ({n}):',
+    pxPreviewLbl: 'Final filtered output returned to main agent:',
+    pxRawJsonLbl: 'Full raw JSON payload:',
+    sessPctBar: 'Session compression: {comp} · Large-log interception: {inter}% · Tool-step adoption: {adopt}%',
+    sessModelSplitLbl: 'Decision model % split in this session:'
   },
 
   zh: {
@@ -1160,9 +1295,44 @@ const I18N = {
     flexSub: '导出图片时自动隐藏私有目录名称，方便安全分享。',
     thEmerald: '主题：赛博翡翠', thAurora: '主题：极光暗紫', thGold: '主题：曜石琥珀',
     btnDownloadPng: '下载 PNG (1600×900)', btnCopyPng: '复制图片',
-    subStatusFmt: 'v{ver} · 更新于 {time} · {calls} 次真实调用 ({clef} Clef · {jev} Jev · {cache} 缓存) · 本机 {sess} 个会话'
+    subStatusFmt: 'v{ver} · 更新于 {time} · {calls} 次真实调用 ({clef} Clef · {jev} Jev · {cache} 缓存) · 本机 {sess} 个会话',
+
+    stModelShare: '各决策模型调用占比 (%)',
+    thModelAcct: '决策模型与节点',
+    thCallsCnt: '调用数',
+    thSharePct: '占比 %',
+    thAvgLat: '平均延迟',
+    thSavedPctCol: '节省 (压缩率 %)',
+    stFunnelPct: 'Token 压缩漏斗 (%) 与任务类型占比',
+    fnRawLbl: '1. 原始未过滤数据',
+    fnRawSub: '未经 Tokgon 处理 (100%)',
+    fnSentLbl: '2. 发送至 Clef / Jev',
+    fnSentSub: '0 输出 Token 消耗',
+    fnKeptLbl: '3. 保留给主模型',
+    fnKeptSub: '高价值提纯内容',
+    fnWinLbl: '4. 净缩减比例 %',
+    fnWinSub: '已节省 {saved} tok',
+    fnBadgeFmt: '净缩减 {pct}',
+    msBadgeFmt: '共 {n} 次 (100%)',
+    thInspectCol: '收发详情',
+    btnInspectRow: '查看收发',
+    stPayloadXray: '实时发送请求 (Request) ↔ 接收响应 (Response) 报文透视',
+    pxEmpty: '尚无真实报文记录。一旦 Agent 调用 filter-log、rank-context、stop-gate 或 decide，此处将自动展开最新一次调用的完整发送内容与模型返回概率（也可点击任意行的“查看收发”）。',
+    pxSentHdr: '📤 发送内容（发往决策模型的请求）',
+    pxRecvHdr: '📥 接收内容（模型返回概率与过滤结果）',
+    pxCopyReq: '复制发送 JSON',
+    pxCopyResp: '复制接收 JSON',
+    pxQuestionsLbl: '发送给模型的判定问题（{n} 项）：',
+    pxAnswersLbl: 'Clef / Jev 返回的概率与选项（{n} 项）：',
+    pxPreviewLbl: '最终返回给主 Agent 的提纯结果：',
+    pxRawJsonLbl: '完整原始 JSON 报文：',
+    sessPctBar: '会话内压缩率：{comp} · 长日志拦截率：{inter}% · 工具步调用率：{adopt}%',
+    sessModelSplitLbl: '本会话内决策模型占比：'
   }
 };
+
+let INSPECTED_LOG_ID = 0;
+let INSPECTED_LOG_CACHE = null;
 
 let LAST_DATA = null;
 let LIVE_ON = true;
@@ -1334,6 +1504,8 @@ document.getElementById('sessionInp').addEventListener('keydown', e => {
 document.getElementById('logCallerFilter').addEventListener('change', () => LAST_DATA && renderDecisionLogs(LAST_DATA));
 document.getElementById('clearLogsBtn').addEventListener('click', async () => {
   if (!confirm(t('confirmClearLogs'))) return;
+  INSPECTED_LOG_ID = 0;
+  INSPECTED_LOG_CACHE = null;
   await fetch('/api/router/clear', { method: 'POST' });
   loadData(false);
 });
@@ -1576,6 +1748,23 @@ function renderInspector(data) {
 
     ${verdictHTML}
 
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 13px;border-radius:9px;background:#070d1a;border:1px solid #1d2f4d;margin-bottom:13px;font-size:12.5px;">
+      <span style="color:#cbd5e1;font-weight:650;">${esc(t('sessPctBar', {
+        comp: (ins.session_compression_pct > 0 ? '-' + ins.session_compression_pct.toFixed(1) + '%' : '0.0%'),
+        inter: (ins.log_intercept_pct || 0).toFixed(1),
+        adopt: (ins.tool_call_adopt_pct || 0).toFixed(1)
+      }))}</span>
+      ${(ins.session_model_split && ins.session_model_split.length > 0) ? `
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span style="color:var(--muted);font-size:12px;">${esc(t('sessModelSplitLbl'))}</span>
+          ${ins.session_model_split.map(m => {
+            const pCls = m.tier_kind === 'jev' ? 'pill-jev' : (m.tier_kind === 'clef' ? 'pill-clef' : (m.tier_kind === 'cache' ? 'pill-cache' : 'pill-local'));
+            return `<span class="pill ${pCls}">${esc(m.bucket_key)}: ${m.calls} (${(m.share_pct || 0).toFixed(1)}%)</span>`;
+          }).join('')}
+        </div>
+      ` : ''}
+    </div>
+
     <div class="sub-kpi-grid">
       <div class="sub-kpi">
         <div class="kpi-label">${esc(t('sk1'))}</div>
@@ -1670,11 +1859,13 @@ function renderRouterTab(data) {
   }
 
   document.getElementById('rvSplitLegend').innerHTML = `
-    <span><i class="dot" style="background:#f59e0b;"></i>${esc(t('legClef'))} <b>${clefC}</b></span>
-    <span><i class="dot" style="background:#a855f7;"></i>${esc(t('legJev'))} <b>${jevC}</b></span>
-    <span><i class="dot" style="background:#14b8a6;"></i>${esc(t('legCache'))} <b>${cHit}</b></span>
-    <span><i class="dot" style="background:#64748b;"></i>${esc(t('legLocal'))} <b>${locC}</b></span>
+    <span><i class="dot" style="background:#f59e0b;"></i>${esc(t('legClef'))} <b>${clefC}</b> (${(rt.clef_share_pct || 0).toFixed(1)}%)</span>
+    <span><i class="dot" style="background:#a855f7;"></i>${esc(t('legJev'))} <b>${jevC}</b> (${(rt.jev_share_pct || 0).toFixed(1)}%)</span>
+    <span><i class="dot" style="background:#14b8a6;"></i>${esc(t('legCache'))} <b>${cHit}</b> (${(rt.cache_share_pct || 0).toFixed(1)}%)</span>
+    <span><i class="dot" style="background:#64748b;"></i>${esc(t('legLocal'))} <b>${locC}</b> (${(rt.local_share_pct || 0).toFixed(1)}%)</span>
   `;
+
+  renderModelShareAndFunnel(data);
 
   const cfFreeCount = eps.filter(e => e.kind === 'cloudflare' && e.tier === 'free' && e.enabled).length;
   const totalFreeCap = Math.max(1, cfFreeCount) * (cfg.daily_neuron_limit || 9000);
@@ -1733,6 +1924,91 @@ function renderRouterTab(data) {
   renderDecisionLogs(data);
 }
 
+function renderModelShareAndFunnel(data) {
+  const rt = data.router || {};
+  const eps = data.pool_endpoints || [];
+  const tot = rt.total_calls || 0;
+
+  document.getElementById('msTotalBadge').textContent = t('msBadgeFmt', { n: tot });
+
+  let rows = (data.model_breakdown || []).slice();
+  if (rows.length === 0) {
+    eps.forEach(ep => {
+      const shortM = (ep.model || '').replace('@cf/cloudflare/', '');
+      rows.push({
+        bucket_key: `${shortM} [${ep.name}]`,
+        tier_kind: ep.kind === 'jev' ? 'jev' : 'clef',
+        calls: 0, share_pct: 0, avg_latency_ms: ep.last_latency_ms || 0, tokens_saved: 0, compression_pct: 0
+      });
+    });
+    rows.push({ bucket_key: 'SQLite Cache 0ms', tier_kind: 'cache', calls: 0, share_pct: 0, avg_latency_ms: 0, tokens_saved: 0, compression_pct: 0 });
+    rows.push({ bucket_key: 'Local Go (<2ms)', tier_kind: 'local', calls: 0, share_pct: 0, avg_latency_ms: 1, tokens_saved: 0, compression_pct: 0 });
+  }
+
+  document.getElementById('modelShareBody').innerHTML = rows.map(r => {
+    const col = r.tier_kind === 'jev' ? '#a855f7' : (r.tier_kind === 'clef' ? '#f59e0b' : (r.tier_kind === 'cache' ? '#14b8a6' : '#64748b'));
+    const pillCls = r.tier_kind === 'jev' ? 'pill-jev' : (r.tier_kind === 'clef' ? 'pill-clef' : (r.tier_kind === 'cache' ? 'pill-cache' : 'pill-local'));
+    const pct = Number(r.share_pct || 0);
+    const savStr = r.tokens_saved > 0
+      ? `-${fmtNum(r.tokens_saved)} (-${(r.compression_pct || 0).toFixed(1)}%)`
+      : '0 (0.0%)';
+    return `
+      <tr>
+        <td><span class="pill ${pillCls}">${esc(r.bucket_key)}</span></td>
+        <td class="num" style="font-weight:750;">${r.calls}</td>
+        <td class="num" style="min-width:115px;">
+          <div style="font-weight:800;color:#f8fafc;">${pct.toFixed(1)}%</div>
+          <div class="bar-track" style="height:5px;margin-top:3px;"><div class="bar-fill" style="width:${pct > 0 ? Math.max(4, pct) : 0}%;background:${col};"></div></div>
+        </td>
+        <td class="num mono" style="color:var(--muted);">${r.avg_latency_ms > 0 ? r.avg_latency_ms + ' ms' : (r.tier_kind === 'cache' ? '0 ms' : '—')}</td>
+        <td class="num mono" style="color:${r.tokens_saved > 0 ? '#4ade80' : 'var(--muted)'};font-weight:700;">${esc(savStr)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const netPct = Number(rt.net_compression_pct || 0);
+  const netPctStr = netPct > 0 ? `-${netPct.toFixed(1)}%` : '0.0%';
+  document.getElementById('fnNetBadge').textContent = t('fnBadgeFmt', { pct: netPctStr });
+  document.getElementById('funnelBox').innerHTML = `
+    <div class="funnel-step">
+      <div class="kpi-label" style="font-size:10.5px;">${esc(t('fnRawLbl'))}</div>
+      <div style="font-size:19px;font-weight:800;margin:3px 0;color:#e2e8f0;">${fmtNum(rt.total_raw_tokens || 0)}</div>
+      <div class="kpi-sub" style="font-size:11px;">${esc(t('fnRawSub'))}</div>
+    </div>
+    <div class="funnel-step">
+      <div class="kpi-label" style="font-size:10.5px;">${esc(t('fnSentLbl'))}</div>
+      <div style="font-size:19px;font-weight:800;margin:3px 0;color:#c084fc;">${fmtNum(rt.total_input_tokens || 0)}</div>
+      <div class="kpi-sub" style="font-size:11px;">${esc(t('fnSentSub'))}</div>
+    </div>
+    <div class="funnel-step">
+      <div class="kpi-label" style="font-size:10.5px;">${esc(t('fnKeptLbl'))}</div>
+      <div style="font-size:19px;font-weight:800;margin:3px 0;color:#38bdf8;">${fmtNum(rt.total_kept_tokens || 0)}</div>
+      <div class="kpi-sub" style="font-size:11px;">${esc(t('fnKeptSub'))}</div>
+    </div>
+    <div class="funnel-step funnel-win">
+      <div class="kpi-label" style="font-size:10.5px;color:#86efac;">${esc(t('fnWinLbl'))}</div>
+      <div style="font-size:19px;font-weight:850;margin:3px 0;color:#4ade80;">${netPctStr}</div>
+      <div class="kpi-sub" style="font-size:11px;color:#bbf7d0;">${esc(t('fnWinSub', { saved: fmtNum(rt.total_tokens_saved || 0) }))}</div>
+    </div>
+  `;
+
+  const taskItems = [
+    { lbl: t('lfFilter'), cnt: rt.filter_log_calls || 0, pct: rt.filter_log_pct || 0, col: '#14b8a6' },
+    { lbl: t('lfRank'), cnt: rt.rank_context_calls || 0, pct: rt.rank_context_pct || 0, col: '#38bdf8' },
+    { lbl: t('lfGate'), cnt: rt.audit_and_gate_calls || 0, pct: rt.gate_pct || 0, col: '#a855f7' },
+    { lbl: t('lfDecide'), cnt: rt.direct_decide_calls || 0, pct: rt.decide_pct || 0, col: '#f59e0b' }
+  ];
+  document.getElementById('taskPctBars').innerHTML = taskItems.map(it => `
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+        <span style="color:#cbd5e1;">${esc(it.lbl)}</span>
+        <b style="color:${it.col};">${it.cnt} (${it.pct.toFixed(1)}%)</b>
+      </div>
+      <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${it.pct > 0 ? Math.max(4, it.pct) : 0}%;background:${it.col};"></div></div>
+    </div>
+  `).join('');
+}
+
 function humanTaskName(caller) {
   switch (caller) {
     case 'filter_log': return t('taskFilter');
@@ -1740,6 +2016,170 @@ function humanTaskName(caller) {
     case 'stop_gate': return t('taskGate');
     default: return t('taskDecide');
   }
+}
+
+function copyRawText(txt, btnEl) {
+  navigator.clipboard.writeText(txt || '').then(() => {
+    const old = btnEl.textContent;
+    btnEl.textContent = t('btnCopied');
+    setTimeout(() => { btnEl.textContent = old; }, 1300);
+  });
+}
+
+async function inspectLogPayload(id, scrollIntoView = false) {
+  if (!id || id <= 0) return;
+  INSPECTED_LOG_ID = id;
+  if (LAST_DATA) {
+    document.querySelectorAll('#decisionLogBody tr[data-logid]').forEach(tr => {
+      tr.classList.toggle('row-selected', Number(tr.getAttribute('data-logid')) === id);
+    });
+  }
+  try {
+    const res = await fetch('/api/router/log?id=' + encodeURIComponent(id));
+    const d = await res.json();
+    if (d.ok && d.log) {
+      INSPECTED_LOG_CACHE = d.log;
+      renderPayloadDetail(d.log);
+      if (scrollIntoView) {
+        document.getElementById('payloadInspectorWrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  } catch (_) {}
+}
+
+function renderPayloadDetail(rec) {
+  const box = document.getElementById('payloadInspectorBody');
+  const badge = document.getElementById('pxMetaBadge');
+  if (!rec) {
+    badge.textContent = '';
+    box.innerHTML = `<div style="padding:14px;border-radius:10px;background:#070d1a;border:1px solid #1d2f4d;color:var(--muted);font-size:13px;">${esc(t('pxEmpty'))}</div>`;
+    return;
+  }
+
+  const savPct = rec.raw_tokens > 0 && rec.tokens_saved > 0
+    ? ((rec.tokens_saved * 100) / rec.raw_tokens).toFixed(1)
+    : '0.0';
+  badge.textContent = `#${rec.id} · ${fmtLocalTime(rec.created_at)} · ${rec.provider} · ${rec.cache_hit ? '0ms (Cache)' : rec.latency_ms + 'ms'}` +
+    (rec.raw_tokens > 0 ? ` · ${fmtNum(rec.raw_tokens)} → ${fmtNum(rec.kept_tokens)} tok (-${savPct}%)` : '');
+
+  let reqObj = null, respObj = null;
+  try { if (rec.request_payload) reqObj = JSON.parse(rec.request_payload); } catch (_) {}
+  try { if (rec.response_payload) respObj = JSON.parse(rec.response_payload); } catch (_) {}
+
+  // Extract questions sent
+  let questionsMap = null;
+  if (reqObj) {
+    if (reqObj.questions) questionsMap = reqObj.questions;
+    else if (reqObj.sent_to_model && reqObj.sent_to_model.questions) questionsMap = reqObj.sent_to_model.questions;
+  }
+  const qKeys = questionsMap ? Object.keys(questionsMap) : [];
+  const questionsHTML = qKeys.length > 0 ? `
+    <div>
+      <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:6px;">${esc(t('pxQuestionsLbl', { n: qKeys.length }))}</div>
+      <div class="prob-list">
+        ${qKeys.map(k => {
+          const q = questionsMap[k] || {};
+          return `
+            <div class="prob-item">
+              <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px;">
+                <b class="mono" style="color:#38bdf8;">${esc(k)}</b>
+                <span class="pill pill-local">${esc((q.type || 'noul').toUpperCase())}</span>
+              </div>
+              <div style="font-size:12px;color:#e2e8f0;">${esc(q.instructions || '')}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  // Extract model answers received
+  const answersMap = respObj && respObj.model_answers ? respObj.model_answers : null;
+  const aKeys = answersMap ? Object.keys(answersMap) : [];
+  const answersHTML = aKeys.length > 0 ? `
+    <div>
+      <div style="font-size:12px;font-weight:700;color:#c4b5fd;margin-bottom:6px;">${esc(t('pxAnswersLbl', { n: aKeys.length }))}</div>
+      <div class="prob-list">
+        ${aKeys.map(k => {
+          const a = answersMap[k] || {};
+          let valText = '';
+          let barPct = 0;
+          if (a.choice) {
+            barPct = Math.round((a.confidence || 0) * 100);
+            valText = `${a.choice} (${barPct}%)`;
+          } else if (typeof a.score === 'number' && a.score > 0) {
+            barPct = Math.min(100, Math.round(a.score * 10));
+            valText = `score=${a.score.toFixed(2)}`;
+          } else {
+            barPct = Math.round((a.prob || 0) * 1000) / 10;
+            valText = `${barPct.toFixed(1)}% (prob=${(a.prob || 0).toFixed(3)})`;
+          }
+          const barCol = barPct >= 65 ? '#22c55e' : (barPct >= 30 ? '#f59e0b' : '#64748b');
+          return `
+            <div class="prob-item">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                <b class="mono" style="color:#e2e8f0;">${esc(k)}</b>
+                <b class="mono" style="color:${barCol};">${esc(valText)}</b>
+              </div>
+              <div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${Math.max(3, barPct)}%;background:${barCol};"></div></div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  // Extract filtered preview or ranked files preview if present
+  let previewText = '';
+  if (respObj && respObj.compression_result && respObj.compression_result.filtered_preview) {
+    previewText = respObj.compression_result.filtered_preview;
+  } else if (respObj && respObj.ranking_result && Array.isArray(respObj.ranking_result.ranked_files)) {
+    previewText = respObj.ranking_result.ranked_files.map((f, idx) =>
+      `${idx + 1}. ${f.path} (score=${(f.score || 0).toFixed(1)}${f.semantic_prob ? `, prob=${(f.semantic_prob * 100).toFixed(1)}%` : ''}, ${f.file_bytes} B)`
+    ).join('\n');
+  } else if (respObj && respObj.gate_verdict) {
+    previewText = JSON.stringify(respObj.gate_verdict, null, 2);
+  }
+
+  const reqRaw = rec.request_payload || '{}';
+  const respRaw = rec.response_payload || '{}';
+
+  box.innerHTML = `
+    <div class="payload-grid">
+      <div class="payload-pane">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <b style="color:#38bdf8;font-size:13px;">${esc(t('pxSentHdr'))}</b>
+          <button class="btn-sm" id="copyReqJsonBtn">${esc(t('pxCopyReq'))}</button>
+        </div>
+        ${questionsHTML}
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px;">${esc(t('pxRawJsonLbl'))}</div>
+          <pre class="payload-pre">${esc(reqRaw)}</pre>
+        </div>
+      </div>
+
+      <div class="payload-pane">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <b style="color:#4ade80;font-size:13px;">${esc(t('pxRecvHdr'))}</b>
+          <button class="btn-sm" id="copyRespJsonBtn">${esc(t('pxCopyResp'))}</button>
+        </div>
+        ${answersHTML}
+        ${previewText ? `
+          <div>
+            <div style="font-size:11.5px;color:#86efac;font-weight:700;margin-bottom:4px;">${esc(t('pxPreviewLbl'))}</div>
+            <pre class="payload-pre" style="max-height:160px;color:#e2e8f0;">${esc(previewText)}</pre>
+          </div>
+        ` : ''}
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px;">${esc(t('pxRawJsonLbl'))}</div>
+          <pre class="payload-pre">${esc(respRaw)}</pre>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('copyReqJsonBtn').onclick = function() { copyRawText(reqRaw, this); };
+  document.getElementById('copyRespJsonBtn').onclick = function() { copyRawText(respRaw, this); };
 }
 
 function renderDecisionLogs(data) {
@@ -1756,9 +2196,10 @@ function renderDecisionLogs(data) {
     else if (provLow.includes('jev')) routePill = 'pill-jev';
     else if (provLow.includes('clef') || provLow.includes('cloudflare')) routePill = 'pill-clef';
 
+    const shortM = (l.model || '').replace('@cf/cloudflare/', '');
     const routeLabel = l.cache_hit
-      ? `Cache 0ms (${l.endpoint_name || l.provider})`
-      : (l.endpoint_name || l.provider);
+      ? `Cache 0ms (${l.endpoint_name || shortM})`
+      : (l.endpoint_name ? `${shortM || l.provider} [${l.endpoint_name}]` : l.provider);
 
     const rawSid = (l.session_id || '').replace(/^(agy:|claude:|codex:)/, '');
     const sessCell = rawSid
@@ -1769,9 +2210,10 @@ function renderDecisionLogs(data) {
     const savedChip = l.tokens_saved > 0
       ? `<span class="pill pill-ready" style="margin-left:6px;">-${fmtNum(l.tokens_saved)} tok</span>`
       : '';
+    const isSel = l.id === INSPECTED_LOG_ID;
 
     return `
-      <tr>
+      <tr data-logid="${l.id}" class="${isSel ? 'row-selected' : ''}">
         <td class="mono" style="color:var(--muted);white-space:nowrap;">${esc(fmtLocalTime(l.created_at))}</td>
         <td>${sessCell}</td>
         <td style="font-weight:650;color:#e2e8f0;">${esc(humanTaskName(l.caller))}</td>
@@ -1779,9 +2221,20 @@ function renderDecisionLogs(data) {
         <td style="color:#cbd5e1;">${esc(summary || '-')}${savedChip}</td>
         <td class="num mono">${l.cache_hit ? '0' : fmtNum(l.input_tokens || 0)}</td>
         <td class="num mono" style="font-weight:750;color:${l.cache_hit ? '#2dd4bf' : '#4ade80'};">${l.cache_hit ? '0ms' : l.latency_ms + 'ms'}</td>
+        <td class="num"><button class="btn-sm" onclick="inspectLogPayload(${l.id}, true)">🔍 ${esc(t('btnInspectRow'))}</button></td>
       </tr>
     `;
-  }).join('') || `<tr><td colspan="7" style="color:var(--muted);padding:18px;">${esc(t('emptyLogs'))}</td></tr>`;
+  }).join('') || `<tr><td colspan="8" style="color:var(--muted);padding:18px;">${esc(t('emptyLogs'))}</td></tr>`;
+
+  if (logs.length === 0) {
+    INSPECTED_LOG_ID = 0;
+    INSPECTED_LOG_CACHE = null;
+    renderPayloadDetail(null);
+  } else if (!INSPECTED_LOG_ID || !logs.some(x => x.id === INSPECTED_LOG_ID)) {
+    inspectLogPayload(logs[0].id, false);
+  } else if (INSPECTED_LOG_CACHE && INSPECTED_LOG_CACHE.id === INSPECTED_LOG_ID) {
+    renderPayloadDetail(INSPECTED_LOG_CACHE);
+  }
 }
 
 function renderAuditLocalized(data) {

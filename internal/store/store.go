@@ -256,6 +256,10 @@ CREATE INDEX IF NOT EXISTS idx_decision_logs_created ON decision_logs(created_at
 		`ALTER TABLE decision_logs ADD COLUMN human_summary TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE decision_logs ADD COLUMN tokens_saved INTEGER NOT NULL DEFAULT 0`,
 		`ALTER TABLE decision_logs ADD COLUMN is_synthetic INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE decision_logs ADD COLUMN raw_tokens INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE decision_logs ADD COLUMN kept_tokens INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE decision_logs ADD COLUMN request_payload TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE decision_logs ADD COLUMN response_payload TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE log_filter_events ADD COLUMN session_id TEXT NOT NULL DEFAULT ''`,
 		`CREATE INDEX IF NOT EXISTS idx_sessions_parent ON sessions(parent_session_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_decision_logs_session ON decision_logs(session_id)`,
@@ -874,13 +878,35 @@ type DecisionLogRecord struct {
 	QuestionSummary string  `json:"question_summary"`
 	AnswerSummary   string  `json:"answer_summary"`
 	HumanSummary    string  `json:"human_summary,omitempty"`
+	RawTokens       int     `json:"raw_tokens"`
+	KeptTokens      int     `json:"kept_tokens"`
 	TokensSaved     int     `json:"tokens_saved"`
 	InputTokens     int     `json:"input_tokens"`
 	NeuronsUsed     float64 `json:"neurons_used"`
 	LatencyMs       int64   `json:"latency_ms"`
 	CacheHit        bool    `json:"cache_hit"`
 	Status          string  `json:"status"`
+	HasPayload      bool    `json:"has_payload"`
+	RequestPayload  string  `json:"request_payload,omitempty"`
+	ResponsePayload string  `json:"response_payload,omitempty"`
 	IsSynthetic     bool    `json:"is_synthetic,omitempty"`
+}
+
+type ModelShareItem struct {
+	BucketKey      string  `json:"bucket_key"`
+	TierKind       string  `json:"tier_kind"` // "clef" | "jev" | "cache" | "local"
+	Provider       string  `json:"provider"`
+	EndpointName   string  `json:"endpoint_name"`
+	Model          string  `json:"model"`
+	Calls          int     `json:"calls"`
+	SharePct       float64 `json:"share_pct"`
+	InputTokens    int64   `json:"input_tokens"`
+	RawTokens      int64   `json:"raw_tokens"`
+	KeptTokens     int64   `json:"kept_tokens"`
+	TokensSaved    int64   `json:"tokens_saved"`
+	CompressionPct float64 `json:"compression_pct"`
+	NeuronsUsed    float64 `json:"neurons_used"`
+	AvgLatencyMs   int64   `json:"avg_latency_ms"`
 }
 
 type RouterTrafficSummary struct {
@@ -890,15 +916,33 @@ type RouterTrafficSummary struct {
 	JevCalls           int     `json:"jev_calls"`
 	LocalFallbacks     int     `json:"local_fallbacks"`
 	ErrorCalls         int     `json:"error_calls"`
+	ClefSharePct       float64 `json:"clef_share_pct"`
+	JevSharePct        float64 `json:"jev_share_pct"`
+	CacheSharePct      float64 `json:"cache_share_pct"`
+	LocalSharePct      float64 `json:"local_share_pct"`
 	TotalInputTokens   int64   `json:"total_input_tokens"`
+	TotalRawTokens     int64   `json:"total_raw_tokens"`
+	TotalKeptTokens    int64   `json:"total_kept_tokens"`
 	TotalTokensSaved   int64   `json:"total_tokens_saved"`
+	NetCompressionPct  float64 `json:"net_compression_pct"`
 	TotalNeurons       float64 `json:"total_neurons"`
 	AvgLiveLatencyMs   int64   `json:"avg_live_latency_ms"`
 	FilterLogCalls     int     `json:"filter_log_calls"`
 	RankContextCalls   int     `json:"rank_context_calls"`
 	AuditAndGateCalls  int     `json:"audit_and_gate_calls"`
 	DirectDecideCalls  int     `json:"direct_decide_calls"`
+	FilterLogPct       float64 `json:"filter_log_pct"`
+	RankContextPct     float64 `json:"rank_context_pct"`
+	GatePct            float64 `json:"gate_pct"`
+	DecidePct          float64 `json:"decide_pct"`
 	ResetCountdownSecs int64   `json:"reset_countdown_secs"`
+}
+
+func capPayloadText(s string, maxBytes int) string {
+	if len(s) <= maxBytes {
+		return s
+	}
+	return s[:maxBytes] + "\n... [truncated]"
 }
 
 func (s *Store) RecordDecisionLog(rec DecisionLogRecord) {
@@ -916,15 +960,21 @@ func (s *Store) RecordDecisionLog(rec DecisionLogRecord) {
 	if rec.IsSynthetic {
 		synth = 1
 	}
+	reqBody := capPayloadText(rec.RequestPayload, 24000)
+	respBody := capPayloadText(rec.ResponsePayload, 24000)
 	_, _ = s.db.Exec(`
 INSERT INTO decision_logs (
 	created_at, session_id, caller, provider, endpoint_name, model,
-	question_summary, answer_summary, human_summary, tokens_saved,
-	input_tokens, neurons_used, latency_ms, cache_hit, status, is_synthetic
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	question_summary, answer_summary, human_summary,
+	raw_tokens, kept_tokens, tokens_saved,
+	input_tokens, neurons_used, latency_ms, cache_hit, status, is_synthetic,
+	request_payload, response_payload
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `, rec.CreatedAt, rec.SessionID, rec.Caller, rec.Provider, rec.EndpointName, rec.Model,
-		rec.QuestionSummary, rec.AnswerSummary, rec.HumanSummary, rec.TokensSaved,
-		rec.InputTokens, rec.NeuronsUsed, rec.LatencyMs, hit, rec.Status, synth)
+		rec.QuestionSummary, rec.AnswerSummary, rec.HumanSummary,
+		rec.RawTokens, rec.KeptTokens, rec.TokensSaved,
+		rec.InputTokens, rec.NeuronsUsed, rec.LatencyMs, hit, rec.Status, synth,
+		reqBody, respBody)
 }
 
 func (s *Store) GetRecentDecisionLogs(limit int) ([]DecisionLogRecord, error) {
@@ -933,8 +983,10 @@ func (s *Store) GetRecentDecisionLogs(limit int) ([]DecisionLogRecord, error) {
 	}
 	rows, err := s.db.Query(`
 SELECT id, created_at, session_id, caller, provider, endpoint_name, model,
-       question_summary, answer_summary, human_summary, tokens_saved,
-       input_tokens, neurons_used, latency_ms, cache_hit, status
+       question_summary, answer_summary, human_summary,
+       raw_tokens, kept_tokens, tokens_saved,
+       input_tokens, neurons_used, latency_ms, cache_hit, status,
+       CASE WHEN request_payload != '' OR response_payload != '' THEN 1 ELSE 0 END
 FROM decision_logs
 WHERE is_synthetic = 0
 ORDER BY id DESC
@@ -946,15 +998,43 @@ LIMIT ?`, limit)
 	var out []DecisionLogRecord
 	for rows.Next() {
 		var r DecisionLogRecord
-		var hit int
+		var hit, hasP int
 		if err := rows.Scan(&r.ID, &r.CreatedAt, &r.SessionID, &r.Caller, &r.Provider, &r.EndpointName, &r.Model,
-			&r.QuestionSummary, &r.AnswerSummary, &r.HumanSummary, &r.TokensSaved,
-			&r.InputTokens, &r.NeuronsUsed, &r.LatencyMs, &hit, &r.Status); err == nil {
+			&r.QuestionSummary, &r.AnswerSummary, &r.HumanSummary,
+			&r.RawTokens, &r.KeptTokens, &r.TokensSaved,
+			&r.InputTokens, &r.NeuronsUsed, &r.LatencyMs, &hit, &r.Status, &hasP); err == nil {
 			r.CacheHit = hit == 1
+			r.HasPayload = hasP == 1
 			out = append(out, r)
 		}
 	}
 	return out, nil
+}
+
+func (s *Store) GetDecisionLogByID(id int64) (DecisionLogRecord, bool) {
+	var r DecisionLogRecord
+	var hit int
+	err := s.db.QueryRow(`
+SELECT id, created_at, session_id, caller, provider, endpoint_name, model,
+       question_summary, answer_summary, human_summary,
+       raw_tokens, kept_tokens, tokens_saved,
+       input_tokens, neurons_used, latency_ms, cache_hit, status,
+       request_payload, response_payload
+FROM decision_logs
+WHERE id = ?
+LIMIT 1`, id).Scan(
+		&r.ID, &r.CreatedAt, &r.SessionID, &r.Caller, &r.Provider, &r.EndpointName, &r.Model,
+		&r.QuestionSummary, &r.AnswerSummary, &r.HumanSummary,
+		&r.RawTokens, &r.KeptTokens, &r.TokensSaved,
+		&r.InputTokens, &r.NeuronsUsed, &r.LatencyMs, &hit, &r.Status,
+		&r.RequestPayload, &r.ResponsePayload,
+	)
+	if err != nil {
+		return r, false
+	}
+	r.CacheHit = hit == 1
+	r.HasPayload = r.RequestPayload != "" || r.ResponsePayload != ""
+	return r, true
 }
 
 // ClearRouterLogs purges synthetic/test/old router logs and resets ledger counters so users can run clean live tests.
@@ -1043,6 +1123,8 @@ SELECT
 	COALESCE(SUM(CASE WHEN cache_hit = 0 AND status = 'ok' AND LOWER(provider) LIKE '%local%' THEN 1 ELSE 0 END), 0),
 	COALESCE(SUM(CASE WHEN status != 'ok' THEN 1 ELSE 0 END), 0),
 	COALESCE(SUM(input_tokens), 0),
+	COALESCE(SUM(raw_tokens), 0),
+	COALESCE(SUM(kept_tokens), 0),
 	COALESCE(SUM(tokens_saved), 0),
 	COALESCE(SUM(neurons_used), 0),
 	COALESCE(CAST(AVG(CASE WHEN cache_hit = 0 AND latency_ms > 0 AND NOT LOWER(provider) LIKE '%local%' THEN latency_ms END) AS INTEGER), 0),
@@ -1053,10 +1135,106 @@ SELECT
 FROM decision_logs
 WHERE is_synthetic = 0`).Scan(
 		&sum.TotalCalls, &sum.CacheHits, &sum.ClefCalls, &sum.JevCalls, &sum.LocalFallbacks,
-		&sum.ErrorCalls, &sum.TotalInputTokens, &sum.TotalTokensSaved, &sum.TotalNeurons, &sum.AvgLiveLatencyMs,
+		&sum.ErrorCalls, &sum.TotalInputTokens, &sum.TotalRawTokens, &sum.TotalKeptTokens, &sum.TotalTokensSaved, &sum.TotalNeurons, &sum.AvgLiveLatencyMs,
 		&sum.FilterLogCalls, &sum.RankContextCalls, &sum.AuditAndGateCalls, &sum.DirectDecideCalls,
 	)
+
+	if sum.TotalCalls > 0 {
+		denom := float64(sum.TotalCalls)
+		sum.ClefSharePct = float64(sum.ClefCalls) * 100.0 / denom
+		sum.JevSharePct = float64(sum.JevCalls) * 100.0 / denom
+		sum.CacheSharePct = float64(sum.CacheHits) * 100.0 / denom
+		sum.LocalSharePct = float64(sum.LocalFallbacks) * 100.0 / denom
+		sum.FilterLogPct = float64(sum.FilterLogCalls) * 100.0 / denom
+		sum.RankContextPct = float64(sum.RankContextCalls) * 100.0 / denom
+		sum.GatePct = float64(sum.AuditAndGateCalls) * 100.0 / denom
+		sum.DecidePct = float64(sum.DirectDecideCalls) * 100.0 / denom
+	}
+	if sum.TotalRawTokens > 0 && sum.TotalTokensSaved > 0 {
+		sum.NetCompressionPct = float64(sum.TotalTokensSaved) * 100.0 / float64(sum.TotalRawTokens)
+	}
 	return sum
+}
+
+func classifyTierKind(cacheHit bool, prov string) string {
+	if cacheHit {
+		return "cache"
+	}
+	low := strings.ToLower(prov)
+	switch {
+	case strings.Contains(low, "jev"):
+		return "jev"
+	case strings.Contains(low, "clef") || strings.Contains(low, "cloudflare"):
+		return "clef"
+	default:
+		return "local"
+	}
+}
+
+func (s *Store) GetDecisionModelBreakdown() []ModelShareItem {
+	rows, err := s.db.Query(`
+SELECT
+	cache_hit,
+	provider,
+	endpoint_name,
+	model,
+	COUNT(*) AS calls,
+	COALESCE(SUM(input_tokens), 0),
+	COALESCE(SUM(raw_tokens), 0),
+	COALESCE(SUM(kept_tokens), 0),
+	COALESCE(SUM(tokens_saved), 0),
+	COALESCE(SUM(neurons_used), 0),
+	COALESCE(CAST(AVG(CASE WHEN latency_ms > 0 THEN latency_ms END) AS INTEGER), 0)
+FROM decision_logs
+WHERE is_synthetic = 0
+GROUP BY cache_hit, provider, endpoint_name, model
+ORDER BY calls DESC, provider ASC`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+
+	var items []ModelShareItem
+	totalCalls := 0
+	for rows.Next() {
+		var hit int
+		var it ModelShareItem
+		if rows.Scan(&hit, &it.Provider, &it.EndpointName, &it.Model, &it.Calls,
+			&it.InputTokens, &it.RawTokens, &it.KeptTokens, &it.TokensSaved, &it.NeuronsUsed, &it.AvgLatencyMs) == nil {
+			it.TierKind = classifyTierKind(hit == 1, it.Provider)
+			shortModel := strings.TrimPrefix(it.Model, "@cf/cloudflare/")
+			if hit == 1 {
+				it.BucketKey = fmt.Sprintf("SQLite Cache 0ms (%s)", firstNonEmptyStr(it.EndpointName, shortModel))
+				it.AvgLatencyMs = 0
+			} else if it.TierKind == "local" {
+				it.BucketKey = fmt.Sprintf("Local Go (%s)", firstNonEmptyStr(it.Provider, "deterministic"))
+			} else if it.EndpointName != "" {
+				it.BucketKey = fmt.Sprintf("%s [%s]", firstNonEmptyStr(shortModel, it.Provider), it.EndpointName)
+			} else {
+				it.BucketKey = firstNonEmptyStr(shortModel, it.Provider)
+			}
+			if it.RawTokens > 0 && it.TokensSaved > 0 {
+				it.CompressionPct = float64(it.TokensSaved) * 100.0 / float64(it.RawTokens)
+			}
+			totalCalls += it.Calls
+			items = append(items, it)
+		}
+	}
+	if totalCalls > 0 {
+		for i := range items {
+			items[i].SharePct = float64(items[i].Calls) * 100.0 / float64(totalCalls)
+		}
+	}
+	return items
+}
+
+func firstNonEmptyStr(vals ...string) string {
+	for _, v := range vals {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return "-"
 }
 
 type SubagentLink struct {
@@ -1279,7 +1457,13 @@ type InspectedConversation struct {
 	TranscriptTokgonCalls       int                   `json:"transcript_tokgon_calls"`
 	LiveRouterCalls             int                   `json:"live_router_calls"`
 	GateCalls                   int                   `json:"gate_calls"`
+	SessionRawTokens            int64                 `json:"session_raw_tokens"`
+	SessionKeptTokens           int64                 `json:"session_kept_tokens"`
 	TokensSavedByTokgon         int64                 `json:"tokens_saved_by_tokgon"`
+	SessionCompressionPct       float64               `json:"session_compression_pct"`
+	LogInterceptPct             float64               `json:"log_intercept_pct"`
+	ToolCallAdoptPct            float64               `json:"tool_call_adopt_pct"`
+	SessionModelSplit           []ModelShareItem      `json:"session_model_split"`
 	UserTurns                   int                   `json:"user_turns"`
 	AssistantSteps              int                   `json:"assistant_steps"`
 	ToolCalls                   int                   `json:"tool_calls"`
@@ -1398,32 +1582,85 @@ ORDER BY CASE WHEN session_id = ? THEN 0 ELSE 1 END, worker_role ASC, started_at
 
 	dRows, err := s.db.Query(fmt.Sprintf(`
 SELECT id, created_at, session_id, caller, provider, endpoint_name, model,
-       question_summary, answer_summary, human_summary, tokens_saved,
-       input_tokens, neurons_used, latency_ms, cache_hit, status
+       question_summary, answer_summary, human_summary,
+       raw_tokens, kept_tokens, tokens_saved,
+       input_tokens, neurons_used, latency_ms, cache_hit, status,
+       CASE WHEN request_payload != '' OR response_payload != '' THEN 1 ELSE 0 END
 FROM decision_logs
 WHERE is_synthetic = 0 AND session_id IN (%s)
 ORDER BY id DESC`, inClause), args...)
+	sessionFilterCalls := 0
+	modelBucketMap := make(map[string]*ModelShareItem)
+	var modelBucketOrder []string
 	if err == nil {
 		defer dRows.Close()
 		for dRows.Next() {
 			var d DecisionLogRecord
-			var hit int
+			var hit, hasP int
 			if dRows.Scan(&d.ID, &d.CreatedAt, &d.SessionID, &d.Caller, &d.Provider, &d.EndpointName, &d.Model,
-				&d.QuestionSummary, &d.AnswerSummary, &d.HumanSummary, &d.TokensSaved,
-				&d.InputTokens, &d.NeuronsUsed, &d.LatencyMs, &hit, &d.Status) == nil {
+				&d.QuestionSummary, &d.AnswerSummary, &d.HumanSummary,
+				&d.RawTokens, &d.KeptTokens, &d.TokensSaved,
+				&d.InputTokens, &d.NeuronsUsed, &d.LatencyMs, &hit, &d.Status, &hasP) == nil {
 				d.CacheHit = hit == 1
+				d.HasPayload = hasP == 1
 				res.LiveRouterCalls++
+				res.SessionRawTokens += int64(d.RawTokens)
+				res.SessionKeptTokens += int64(d.KeptTokens)
 				res.TokensSavedByTokgon += int64(d.TokensSaved)
+				if d.Caller == "filter_log" {
+					sessionFilterCalls++
+				}
+
+				tk := classifyTierKind(d.CacheHit, d.Provider)
+				shortM := strings.TrimPrefix(d.Model, "@cf/cloudflare/")
+				bKey := firstNonEmptyStr(shortM, d.Provider)
+				if d.CacheHit {
+					bKey = fmt.Sprintf("SQLite Cache 0ms (%s)", firstNonEmptyStr(d.EndpointName, shortM))
+				} else if tk == "local" {
+					bKey = fmt.Sprintf("Local Go (%s)", firstNonEmptyStr(d.Provider, "deterministic"))
+				} else if d.EndpointName != "" {
+					bKey = fmt.Sprintf("%s [%s]", firstNonEmptyStr(shortM, d.Provider), d.EndpointName)
+				}
+				mb, exists := modelBucketMap[bKey]
+				if !exists {
+					mb = &ModelShareItem{
+						BucketKey:    bKey,
+						TierKind:     tk,
+						Provider:     d.Provider,
+						EndpointName: d.EndpointName,
+						Model:        d.Model,
+					}
+					modelBucketMap[bKey] = mb
+					modelBucketOrder = append(modelBucketOrder, bKey)
+				}
+				mb.Calls++
+				mb.InputTokens += int64(d.InputTokens)
+				mb.RawTokens += int64(d.RawTokens)
+				mb.KeptTokens += int64(d.KeptTokens)
+				mb.TokensSaved += int64(d.TokensSaved)
+				mb.NeuronsUsed += d.NeuronsUsed
+
 				key := d.SessionID
 				if !strings.Contains(key, ":") {
 					key = rawMembers[0].Agent + ":" + key
 				}
 				routerCountByMember[key]++
 				savedByMember[key] += int64(d.TokensSaved)
-				if len(res.RecentCalls) < 20 {
+				if len(res.RecentCalls) < 25 {
 					res.RecentCalls = append(res.RecentCalls, d)
 				}
 			}
+		}
+	}
+
+	if res.LiveRouterCalls > 0 {
+		for _, k := range modelBucketOrder {
+			mb := modelBucketMap[k]
+			mb.SharePct = float64(mb.Calls) * 100.0 / float64(res.LiveRouterCalls)
+			if mb.RawTokens > 0 && mb.TokensSaved > 0 {
+				mb.CompressionPct = float64(mb.TokensSaved) * 100.0 / float64(mb.RawTokens)
+			}
+			res.SessionModelSplit = append(res.SessionModelSplit, *mb)
 		}
 	}
 
@@ -1519,6 +1756,19 @@ ORDER BY id DESC`, inClause), args...)
 		res.CacheHitPct = float64(res.CacheReadTokens) * 100.0 / float64(res.InputTokens+res.CacheReadTokens)
 	}
 	res.IsUsingTokgon = res.TranscriptTokgonCalls > 0 || res.LiveRouterCalls > 0 || res.GateCalls > 0
+	if res.SessionRawTokens > 0 && res.TokensSavedByTokgon > 0 {
+		res.SessionCompressionPct = float64(res.TokensSavedByTokgon) * 100.0 / float64(res.SessionRawTokens)
+	}
+	if sessionFilterCalls+res.UnfilteredLargeOutputs > 0 {
+		res.LogInterceptPct = float64(sessionFilterCalls) * 100.0 / float64(sessionFilterCalls+res.UnfilteredLargeOutputs)
+	}
+	effCalls := res.TranscriptTokgonCalls
+	if res.LiveRouterCalls > effCalls {
+		effCalls = res.LiveRouterCalls
+	}
+	if res.ToolCalls > 0 && effCalls > 0 {
+		res.ToolCallAdoptPct = float64(effCalls) * 100.0 / float64(res.ToolCalls)
+	}
 	res.PotentialExtraSavingsTokens = int64(float64(res.UnfilteredLargeTokens)*0.75) + int64(res.DuplicateFileReads)*900 + int64(res.ReworkEdits)*1200
 
 	return res, nil

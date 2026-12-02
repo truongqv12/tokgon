@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   author: truongqv12
-  version: "1.0.1"
+  version: "1.0.2"
 ---
 
 # Tokgon — System-1 Token Diet & Agent Workflow Auditor

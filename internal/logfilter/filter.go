@@ -2,6 +2,7 @@ package logfilter
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -128,7 +129,28 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 			LatencyMs:      time.Since(start).Milliseconds(),
 		}
 		if !opts.IsSynthetic {
-			recordFilter(st, sessionID, source, res, "deterministic", res.RawTokens, false)
+			reqP := toPrettyJSON(map[string]any{
+				"workflow":    "filter_log",
+				"source":      source,
+				"query":       opts.Query,
+				"raw_lines":   len(lines),
+				"raw_tokens":  rawTokens,
+				"raw_preview": redact.CleanAndTruncate(cleanRaw, 2200),
+				"note":        "Deduplicated locally under max_lines without needing a cloud decision call.",
+			})
+			respP := toPrettyJSON(map[string]any{
+				"routed_provider": "local-dedup",
+				"compression_result": map[string]any{
+					"raw_lines":        len(lines),
+					"kept_lines":       len(deduped),
+					"raw_tokens":       rawTokens,
+					"kept_tokens":      fTok,
+					"tokens_saved":     saved,
+					"savings_pct":      pctFloat(saved, rawTokens),
+					"filtered_preview": redact.CleanAndTruncate(outText, 3000),
+				},
+			})
+			recordFilter(st, sessionID, source, res, "deterministic", res.RawTokens, false, reqP, respP)
 		}
 		return res, nil
 	}
@@ -182,6 +204,9 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 	inTokUsed := rawTokens
 	cacheHitUsed := false
 	var neuronsUsed float64
+	var sentStateObj map[string]any
+	var sentQuestions map[string]decision.Question
+	var recvAnswers map[string]decision.Answer
 
 	// Stage 3: Optional Clef Flash semantic re-scoring on top candidate chunks (up to 12 chunks, <10KB)
 	if eng != nil && len(chunks) > 4 {
@@ -226,6 +251,8 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 		if opts.Query != "" {
 			stateObj["goal_query"] = opts.Query
 		}
+		sentStateObj = stateObj
+		sentQuestions = questions
 
 		cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		resp, err := eng.Decide(cctx, decision.Request{
@@ -244,6 +271,7 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 			inTokUsed = resp.InputTokens
 			cacheHitUsed = resp.CacheHit
 			neuronsUsed = resp.NeuronsUsed
+			recvAnswers = resp.Answers
 			for _, idx := range candIdx {
 				key := fmt.Sprintf("chunk_%d", chunks[idx].Index)
 				if ans, ok := resp.Answers[key]; ok {
@@ -302,7 +330,42 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 		NeuronsUsed:    neuronsUsed,
 	}
 	if !opts.IsSynthetic {
-		recordFilter(st, sessionID, source, res, modelUsed, inTokUsed, cacheHitUsed)
+		reqMap := map[string]any{
+			"workflow":   "filter_log",
+			"source":     source,
+			"query":      opts.Query,
+			"raw_lines":  len(lines),
+			"raw_tokens": rawTokens,
+		}
+		if len(sentQuestions) > 0 {
+			reqMap["sent_to_model"] = map[string]any{
+				"state_obj": sentStateObj,
+				"questions": sentQuestions,
+			}
+		} else {
+			reqMap["raw_preview"] = redact.CleanAndTruncate(cleanRaw, 2200)
+		}
+		respMap := map[string]any{
+			"routed_provider":   providerUsed,
+			"model":             modelUsed,
+			"cache_hit":         cacheHitUsed,
+			"input_tokens_sent": inTokUsed,
+			"output_tokens":     0,
+			"neurons_used":      neuronsUsed,
+			"compression_result": map[string]any{
+				"raw_lines":        len(lines),
+				"kept_lines":       len(outLines),
+				"raw_tokens":       rawTokens,
+				"kept_tokens":      fTok,
+				"tokens_saved":     saved,
+				"savings_pct":      pctFloat(saved, rawTokens),
+				"filtered_preview": redact.CleanAndTruncate(outText, 3000),
+			},
+		}
+		if len(recvAnswers) > 0 {
+			respMap["model_answers"] = recvAnswers
+		}
+		recordFilter(st, sessionID, source, res, modelUsed, inTokUsed, cacheHitUsed, toPrettyJSON(reqMap), toPrettyJSON(respMap))
 	}
 	return res, nil
 }
@@ -343,7 +406,7 @@ func deduplicateLines(lines []string) []string {
 	return out
 }
 
-func recordFilter(st *store.Store, sessionID, source string, r Result, model string, inputTok int, cacheHit bool) {
+func recordFilter(st *store.Store, sessionID, source string, r Result, model string, inputTok int, cacheHit bool, reqJSON, respJSON string) {
 	if st == nil {
 		return
 	}
@@ -363,7 +426,8 @@ func recordFilter(st *store.Store, sessionID, source string, r Result, model str
 	if strings.HasPrefix(r.Provider, "local-") {
 		epName = "local-go"
 	}
-	human := fmt.Sprintf("%d -> %d lines (-%d tok)", r.RawLines, r.KeptLines, r.TokensSaved)
+	savPct := pctFloat(r.TokensSaved, r.RawTokens)
+	human := fmt.Sprintf("%d -> %d lines (-%d tok, -%.1f%%)", r.RawLines, r.KeptLines, r.TokensSaved, savPct)
 	st.RecordDecisionLog(store.DecisionLogRecord{
 		SessionID:       sessionID,
 		Caller:          "filter_log",
@@ -371,15 +435,34 @@ func recordFilter(st *store.Store, sessionID, source string, r Result, model str
 		EndpointName:    epName,
 		Model:           model,
 		QuestionSummary: fmt.Sprintf("%d -> %d lines", r.RawLines, r.KeptLines),
-		AnswerSummary:   fmt.Sprintf("-%d tok", r.TokensSaved),
+		AnswerSummary:   fmt.Sprintf("-%d tok (-%.1f%%)", r.TokensSaved, savPct),
 		HumanSummary:    human,
+		RawTokens:       r.RawTokens,
+		KeptTokens:      r.FilteredTokens,
 		TokensSaved:     r.TokensSaved,
 		InputTokens:     inputTok,
 		NeuronsUsed:     r.NeuronsUsed,
 		LatencyMs:       r.LatencyMs,
 		CacheHit:        cacheHit,
 		Status:          "ok",
+		RequestPayload:  reqJSON,
+		ResponsePayload: respJSON,
 	})
+}
+
+func toPrettyJSON(v any) string {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return ""
+	}
+	return redact.Scrub(string(b))
+}
+
+func pctFloat(saved, raw int) float64 {
+	if raw <= 0 || saved <= 0 {
+		return 0
+	}
+	return float64(saved) * 100.0 / float64(raw)
 }
 
 func maxInt(a, b int) int {

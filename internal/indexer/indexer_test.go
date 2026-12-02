@@ -87,12 +87,31 @@ func TestSwarmLinkingAndConversationInspection(t *testing.T) {
 
 	// Verify synthetic benchmark logs NEVER pollute live traffic or session inspection
 	st.RecordDecisionLog(store.DecisionLogRecord{
+		SessionID:       "agy:" + workerUUID,
+		Caller:          "filter_log",
+		Provider:        "cloudflare[cf-free-1]",
+		EndpointName:    "cf-free-1",
+		Model:           "@cf/cloudflare/clef-flash",
+		HumanSummary:    "500 -> 40 lines (-4200 tok)",
+		RawTokens:       4800,
+		KeptTokens:      600,
+		TokensSaved:     4200,
+		InputTokens:     950,
+		Status:          "ok",
+		RequestPayload:  `{"workflow":"filter_log","questions":{"chunk_0":{"type":"noul","instructions":"error?"}}}`,
+		ResponsePayload: `{"model_answers":{"chunk_0":{"prob":0.95}}}`,
+		IsSynthetic:     false,
+	})
+	st.RecordDecisionLog(store.DecisionLogRecord{
 		SessionID:    "agy:" + workerUUID,
-		Caller:       "filter_log",
-		Provider:     "cloudflare[cf-free-1]",
-		EndpointName: "cf-free-1",
-		HumanSummary: "500 -> 40 lines (-4200 tok)",
-		TokensSaved:  4200,
+		Caller:       "rank_context",
+		Provider:     "jev[jev-main]",
+		EndpointName: "jev-main",
+		Model:        "jev-latest",
+		RawTokens:    5200,
+		KeptTokens:   1200,
+		TokensSaved:  4000,
+		InputTokens:  800,
 		Status:       "ok",
 		IsSynthetic:  false,
 	})
@@ -106,8 +125,21 @@ func TestSwarmLinkingAndConversationInspection(t *testing.T) {
 	})
 
 	rt := st.GetRouterTrafficSummary()
-	if rt.TotalCalls != 1 || rt.TotalTokensSaved != 4200 {
-		t.Fatalf("synthetic leak detected: TotalCalls=%d TotalTokensSaved=%d", rt.TotalCalls, rt.TotalTokensSaved)
+	if rt.TotalCalls != 2 || rt.TotalTokensSaved != 8200 {
+		t.Fatalf("synthetic leak or sum mismatch: TotalCalls=%d TotalTokensSaved=%d", rt.TotalCalls, rt.TotalTokensSaved)
+	}
+	if rt.ClefSharePct != 50.0 || rt.JevSharePct != 50.0 || rt.NetCompressionPct != 82.0 {
+		t.Fatalf("unexpected share/compression pct: clef=%.1f%% jev=%.1f%% comp=%.1f%%", rt.ClefSharePct, rt.JevSharePct, rt.NetCompressionPct)
+	}
+
+	mb := st.GetDecisionModelBreakdown()
+	if len(mb) != 2 || mb[0].SharePct != 50.0 {
+		t.Fatalf("unexpected model breakdown: %+v", mb)
+	}
+
+	fullLog, foundLog := st.GetDecisionLogByID(1)
+	if !foundLog || fullLog.RequestPayload == "" || fullLog.ResponsePayload == "" {
+		t.Fatalf("expected full request/response payload by id, got found=%v rec=%+v", foundLog, fullLog)
 	}
 
 	ins, err := st.InspectConversation(coordUUID)
@@ -120,7 +152,7 @@ func TestSwarmLinkingAndConversationInspection(t *testing.T) {
 	if ins.Title != "Dual-Track Dubbing V2" {
 		t.Fatalf("expected swarm title, got %q", ins.Title)
 	}
-	if !ins.IsUsingTokgon || ins.TranscriptTokgonCalls != 2 || ins.LiveRouterCalls != 1 || ins.TokensSavedByTokgon != 4200 {
+	if !ins.IsUsingTokgon || ins.TranscriptTokgonCalls != 2 || ins.LiveRouterCalls != 2 || ins.TokensSavedByTokgon != 8200 || ins.SessionCompressionPct != 82.0 {
 		t.Fatalf("unexpected usage telemetry: %+v", ins)
 	}
 }

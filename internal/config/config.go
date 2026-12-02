@@ -9,7 +9,7 @@ import (
 
 var (
 	// Version and DefaultGitHubRepo can be overridden at build time via -ldflags "-X tokgon/internal/config.Version=... -X tokgon/internal/config.DefaultGitHubRepo=..."
-	Version           = "1.0.1"
+	Version           = "1.0.2"
 	DefaultGitHubRepo = "truongqv12/tokgon"
 )
 

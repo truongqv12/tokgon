@@ -181,6 +181,7 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 		// Run deterministic local audit (<2ms) on dashboard polling so UI never triggers synthetic cloud requests!
 		auditRep, _ := audit.Generate(r.Context(), st, nil, days, agent, repo)
 		routerSum := st.GetRouterTrafficSummary()
+		modelBreakdown := st.GetDecisionModelBreakdown()
 		poolViews := buildPoolViews(cfg, st)
 		decLogs, _ := st.GetRecentDecisionLogs(60)
 
@@ -194,6 +195,7 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 			"active_conversations":  activeConvs,
 			"inspected_session":     inspected,
 			"router":                routerSum,
+			"model_breakdown":       modelBreakdown,
 			"pool_endpoints":        poolViews,
 			"decision_logs":         decLogs,
 			"overview":              ov,
@@ -204,6 +206,20 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 			"gate_events":           gatesList,
 			"audit":                 auditRep,
 		})
+	})
+
+	mux.HandleFunc("/api/router/log", func(w http.ResponseWriter, r *http.Request) {
+		id, _ := strconv.ParseInt(r.URL.Query().Get("id"), 10, 64)
+		if id <= 0 {
+			writeJSON(w, map[string]any{"ok": false, "error": "valid id required"})
+			return
+		}
+		rec, ok := st.GetDecisionLogByID(id)
+		if !ok {
+			writeJSON(w, map[string]any{"ok": false, "error": "log record not found"})
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true, "log": rec})
 	})
 
 	mux.HandleFunc("/api/router/clear", func(w http.ResponseWriter, r *http.Request) {

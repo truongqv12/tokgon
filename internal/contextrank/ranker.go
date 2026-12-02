@@ -3,6 +3,7 @@ package contextrank
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
@@ -111,6 +112,9 @@ func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine
 	inTokUsed := int(allCandBytes / 4)
 	cacheHitUsed := false
 	var neuronsUsed float64
+	var sentStateObj map[string]any
+	var sentQuestions map[string]decision.Question
+	var recvAnswers map[string]decision.Answer
 
 	// Semantic batch rerank with Clef Flash / Jev on top 12 candidates (<10KB redacted summary)
 	if eng != nil && len(pool) > 2 {
@@ -140,15 +144,18 @@ func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine
 			}
 		}
 
+		sentStateObj = map[string]any{
+			"task_query": cleanQuery,
+			"files":      filesObj,
+		}
+		sentQuestions = questions
+
 		cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		resp, err := eng.Decide(cctx, decision.Request{
-			Caller:    "rank_context",
-			SessionID: sessionID,
-			State:     sb.String(),
-			StateObj: map[string]any{
-				"task_query": cleanQuery,
-				"files":      filesObj,
-			},
+			Caller:      "rank_context",
+			SessionID:   sessionID,
+			State:       sb.String(),
+			StateObj:    sentStateObj,
 			Questions:   questions,
 			SuppressLog: true,
 			IsSynthetic: opts.IsSynthetic,
@@ -160,6 +167,7 @@ func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine
 			inTokUsed = resp.InputTokens
 			cacheHitUsed = resp.CacheHit
 			neuronsUsed = resp.NeuronsUsed
+			recvAnswers = resp.Answers
 			for i := 0; i < rerankN; i++ {
 				key := fmt.Sprintf("f_%d", i)
 				if ans, ok := resp.Answers[key]; ok {
@@ -190,6 +198,8 @@ func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine
 	if allCandBytes > keptBytes {
 		avoidedTok = int((allCandBytes - keptBytes) / 4)
 	}
+	rawPoolTok := int(allCandBytes / 4)
+	keptPoolTok := int(keptBytes / 4)
 
 	res := Result{
 		Provider:         providerUsed,
@@ -210,8 +220,8 @@ func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine
 				Provider:       providerUsed,
 				RawBytes:       int(allCandBytes),
 				FilteredBytes:  int(keptBytes),
-				RawTokens:      int(allCandBytes / 4),
-				FilteredTokens: int(keptBytes / 4),
+				RawTokens:      rawPoolTok,
+				FilteredTokens: keptPoolTok,
 				TokensSaved:    avoidedTok,
 				LatencyMs:      res.LatencyMs,
 				NeuronsUsed:    neuronsUsed,
@@ -221,7 +231,46 @@ func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine
 		if strings.HasPrefix(providerUsed, "local-") {
 			epName = "local-go"
 		}
-		human := fmt.Sprintf("%d -> top %d files (-%d tok)", totalCands, len(pool), avoidedTok)
+		savPct := 0.0
+		if rawPoolTok > 0 && avoidedTok > 0 {
+			savPct = float64(avoidedTok) * 100.0 / float64(rawPoolTok)
+		}
+		human := fmt.Sprintf("%d -> top %d files (-%d tok, -%.1f%%)", totalCands, len(pool), avoidedTok, savPct)
+		reqMap := map[string]any{
+			"workflow":              "rank_context",
+			"repo_root":             absRoot,
+			"query":                 query,
+			"total_candidates":      totalCands,
+			"candidate_pool_tokens": rawPoolTok,
+		}
+		if len(sentQuestions) > 0 {
+			reqMap["sent_to_model"] = map[string]any{
+				"state_obj": sentStateObj,
+				"questions": sentQuestions,
+			}
+		}
+		respMap := map[string]any{
+			"routed_provider":   providerUsed,
+			"model":             modelUsed,
+			"cache_hit":         cacheHitUsed,
+			"input_tokens_sent": inTokUsed,
+			"output_tokens":     0,
+			"neurons_used":      neuronsUsed,
+			"ranking_result": map[string]any{
+				"total_candidates":   totalCands,
+				"selected_top_k":     len(pool),
+				"raw_pool_tokens":    rawPoolTok,
+				"kept_top_k_tokens":  keptPoolTok,
+				"est_tokens_avoided": avoidedTok,
+				"savings_pct":        savPct,
+				"ranked_files":       pool,
+			},
+		}
+		if len(recvAnswers) > 0 {
+			respMap["model_answers"] = recvAnswers
+		}
+		reqBytes, _ := json.MarshalIndent(reqMap, "", "  ")
+		respBytes, _ := json.MarshalIndent(respMap, "", "  ")
 		st.RecordDecisionLog(store.DecisionLogRecord{
 			SessionID:       sessionID,
 			Caller:          "rank_context",
@@ -229,14 +278,18 @@ func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine
 			EndpointName:    epName,
 			Model:           modelUsed,
 			QuestionSummary: fmt.Sprintf("%d -> top %d files", totalCands, len(pool)),
-			AnswerSummary:   fmt.Sprintf("-%d tok", avoidedTok),
+			AnswerSummary:   fmt.Sprintf("-%d tok (-%.1f%%)", avoidedTok, savPct),
 			HumanSummary:    human,
+			RawTokens:       rawPoolTok,
+			KeptTokens:      keptPoolTok,
 			TokensSaved:     avoidedTok,
 			InputTokens:     inTokUsed,
 			NeuronsUsed:     neuronsUsed,
 			LatencyMs:       res.LatencyMs,
 			CacheHit:        cacheHitUsed,
 			Status:          "ok",
+			RequestPayload:  redact.Scrub(string(reqBytes)),
+			ResponsePayload: redact.Scrub(string(respBytes)),
 		})
 	}
 	return res, nil
