@@ -263,6 +263,7 @@ CREATE INDEX IF NOT EXISTS idx_decision_logs_created ON decision_logs(created_at
 		`ALTER TABLE log_filter_events ADD COLUMN session_id TEXT NOT NULL DEFAULT ''`,
 		`CREATE INDEX IF NOT EXISTS idx_sessions_parent ON sessions(parent_session_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_decision_logs_session ON decision_logs(session_id)`,
+		`DELETE FROM decision_logs WHERE caller IN ('audit', 'health_ping', 'doctor', 'bench', 'bench_replay', 'playground')`,
 	}
 	for _, stmt := range alters {
 		_, _ = s.db.Exec(stmt)
@@ -988,7 +989,7 @@ SELECT id, created_at, session_id, caller, provider, endpoint_name, model,
        input_tokens, neurons_used, latency_ms, cache_hit, status,
        CASE WHEN request_payload != '' OR response_payload != '' THEN 1 ELSE 0 END
 FROM decision_logs
-WHERE is_synthetic = 0
+WHERE is_synthetic = 0 AND caller NOT IN ('audit', 'health_ping', 'doctor', 'bench', 'bench_replay', 'playground')
 ORDER BY id DESC
 LIMIT ?`, limit)
 	if err != nil {
@@ -1133,7 +1134,7 @@ SELECT
 	COALESCE(SUM(CASE WHEN caller IN ('stop_gate', 'audit_live') THEN 1 ELSE 0 END), 0),
 	COALESCE(SUM(CASE WHEN caller IN ('decide', 'mcp_decide', 'playground') THEN 1 ELSE 0 END), 0)
 FROM decision_logs
-WHERE is_synthetic = 0`).Scan(
+WHERE is_synthetic = 0 AND caller NOT IN ('audit', 'health_ping', 'doctor', 'bench', 'bench_replay', 'playground')`).Scan(
 		&sum.TotalCalls, &sum.CacheHits, &sum.ClefCalls, &sum.JevCalls, &sum.LocalFallbacks,
 		&sum.ErrorCalls, &sum.TotalInputTokens, &sum.TotalRawTokens, &sum.TotalKeptTokens, &sum.TotalTokensSaved, &sum.TotalNeurons, &sum.AvgLiveLatencyMs,
 		&sum.FilterLogCalls, &sum.RankContextCalls, &sum.AuditAndGateCalls, &sum.DirectDecideCalls,
@@ -1186,7 +1187,7 @@ SELECT
 	COALESCE(SUM(neurons_used), 0),
 	COALESCE(CAST(AVG(CASE WHEN latency_ms > 0 THEN latency_ms END) AS INTEGER), 0)
 FROM decision_logs
-WHERE is_synthetic = 0
+WHERE is_synthetic = 0 AND caller NOT IN ('audit', 'health_ping', 'doctor', 'bench', 'bench_replay', 'playground')
 GROUP BY cache_hit, provider, endpoint_name, model
 ORDER BY calls DESC, provider ASC`)
 	if err != nil {

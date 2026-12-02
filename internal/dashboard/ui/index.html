@@ -381,23 +381,68 @@
       </div>
     </div>
 
-    <!-- HERO C: CLEF & JEV ACCOUNT POOL -->
+    <!-- HERO C: REAL-TIME ROUTER CALL LOGS + SENT / RECEIVED INSPECTOR -->
     <div class="card">
       <div class="section-title">
-        <span data-i18n="stPoolMatrix">Danh Sách Khóa Tài Khoản Clef &amp; Jev Đang Kết Nối</span>
+        <div>
+          <span data-i18n="stDecisionLogs">Lịch sử gọi thật từ Agent</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="logCallerFilter" class="btn-sm">
+            <option value="all" data-i18n="lfAll">Mọi việc</option>
+            <option value="filter_log" data-i18n="lfFilter">Lọc log dài (filter-log)</option>
+            <option value="rank_context" data-i18n="lfRank">Chọn file cần đọc (rank-context)</option>
+            <option value="stop_gate" data-i18n="lfGate">Kiểm tra cuối lượt (stop-gate)</option>
+            <option value="mcp_decide" data-i18n="lfDecide">Hỏi nhanh (decide)</option>
+          </select>
+          <button class="btn-danger btn-sm" id="clearLogsBtn" data-i18n="btnClearLogs">Xóa lịch sử để test lại</button>
+        </div>
+      </div>
+      <div class="console-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thTime">Giờ</th>
+              <th data-i18n="thSession">Phiên</th>
+              <th data-i18n="thTask">Việc làm</th>
+              <th data-i18n="thRoute">Chạy qua</th>
+              <th data-i18n="thOutcome">Kết quả</th>
+              <th class="num" data-i18n="thInTok">Token gửi</th>
+              <th class="num" data-i18n="thLat">Tốc độ</th>
+              <th class="num" data-i18n="thInspectCol">Chi tiết</th>
+            </tr>
+          </thead>
+          <tbody id="decisionLogBody"></tbody>
+        </table>
+      </div>
+
+      <!-- LIVE SENT / RECEIVED PAYLOAD X-RAY INSPECTOR -->
+      <div id="payloadInspectorWrap" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+        <div class="section-title" style="margin-bottom:8px;">
+          <span data-i18n="stPayloadXray">Xem chi tiết: Gửi đi gì ↔ Nhận về gì</span>
+          <span id="pxMetaBadge" class="mono" style="font-size:12px;color:var(--muted);"></span>
+        </div>
+        <div id="payloadInspectorBody"></div>
+      </div>
+    </div>
+
+    <!-- HERO D: CLEF & JEV ACCOUNT POOL -->
+    <div class="card">
+      <div class="section-title">
+        <span data-i18n="stPoolMatrix">Các tài khoản Clef &amp; Jev đang bật</span>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <select id="strategySel" class="btn-sm">
-            <option value="free-first" data-i18n="strFree">Ưu tiên khóa miễn phí ($0) trước</option>
-            <option value="fastest" data-i18n="strFast">Ưu tiên khóa phản hồi nhanh nhất</option>
-            <option value="round-robin" data-i18n="strRR">Chia đều luân phiên các khóa</option>
+            <option value="free-first" data-i18n="strFree">Dùng gói miễn phí ($0) trước</option>
+            <option value="fastest" data-i18n="strFast">Chọn bên phản hồi nhanh nhất</option>
+            <option value="round-robin" data-i18n="strRR">Chia đều xoay vòng</option>
           </select>
           <select id="provLockSel" class="btn-sm">
             <option value="auto" data-i18n="plAuto">Tự động xoay (Clef + Jev)</option>
             <option value="cloudflare" data-i18n="plCF">Chỉ dùng Cloudflare Clef</option>
             <option value="jev" data-i18n="plJev">Chỉ dùng TypeSafe Jev</option>
-            <option value="local" data-i18n="plLocal">Chỉ chạy lọc nội bộ (Offline)</option>
+            <option value="local" data-i18n="plLocal">Chỉ lọc nhanh trên máy</option>
           </select>
-          <button class="btn-primary btn-sm" id="toggleAddKeyBtn" data-i18n="btnAddKey">+ Thêm khóa mới</button>
+          <button class="btn-primary btn-sm" id="toggleAddKeyBtn" data-i18n="btnAddKey">+ Thêm tài khoản</button>
         </div>
       </div>
 
@@ -409,12 +454,12 @@
             <option value="cloudflare" data-i18n="akCF">Cloudflare Workers AI (Clef miễn phí 9.000 N/ngày)</option>
             <option value="jev" data-i18n="akJev">TypeSafe AI (jev-latest)</option>
           </select>
-          <input id="akName" type="text" data-i18n-ph="phAkName" placeholder="Tên gợi nhớ (vd: cf-free-3, jev-main)" />
+          <input id="akName" type="text" data-i18n-ph="phAkName" placeholder="Tên dễ nhớ (vd: cf-free-3, jev-main)" />
           <input id="akAccount" type="text" data-i18n-ph="phAkAcc" placeholder="Cloudflare Account ID" />
           <input id="akSecret" type="password" data-i18n-ph="phAkSec" placeholder="API Token / API Key" />
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span id="akMsg" style="font-size:12px;color:var(--muted);" data-i18n="lblKeySafe">Lưu an toàn trong trình quản lý khóa của hệ điều hành (không lưu file lộ thiên).</span>
+          <span id="akMsg" style="font-size:12px;color:var(--muted);" data-i18n="lblKeySafe">Khóa được lưu kín trong máy (không ghi ra file code).</span>
           <div style="display:flex;gap:6px;">
             <button class="btn-sm" id="cancelAddKeyBtn" data-i18n="btnCancel">Đóng</button>
             <button class="btn-primary btn-sm" id="saveAddKeyBtn" data-i18n="btnSaveKey">Kiểm tra &amp; Lưu</button>
@@ -423,51 +468,6 @@
       </div>
 
       <div class="pool-grid" id="poolGrid"></div>
-    </div>
-
-    <!-- HERO D: REAL-TIME ROUTER CALL LOGS (ZERO MOCK ROWS) -->
-    <div class="card">
-      <div class="section-title">
-        <div>
-          <span data-i18n="stDecisionLogs">Nhật Ký Các Lượt Gọi Thật Từ Agent (Không Hiển Thị Dữ Liệu Giả / Benchmark)</span>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <select id="logCallerFilter" class="btn-sm">
-            <option value="all" data-i18n="lfAll">Tất cả tác vụ</option>
-            <option value="filter_log" data-i18n="lfFilter">Lọc log dài (filter-log)</option>
-            <option value="rank_context" data-i18n="lfRank">Xếp hạng file (rank-context)</option>
-            <option value="stop_gate" data-i18n="lfGate">Kiểm tra cuối lượt (stop-gate)</option>
-            <option value="mcp_decide" data-i18n="lfDecide">Quyết định nhanh (decide)</option>
-          </select>
-          <button class="btn-danger btn-sm" id="clearLogsBtn" data-i18n="btnClearLogs">Xóa nhật ký để test mới</button>
-        </div>
-      </div>
-      <div class="console-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th data-i18n="thTime">Giờ máy</th>
-              <th data-i18n="thSession">Phiên làm việc</th>
-              <th data-i18n="thTask">Tác vụ</th>
-              <th data-i18n="thRoute">Chạy qua khóa</th>
-              <th data-i18n="thOutcome">Kết quả thực tế &amp; Tỷ lệ giảm</th>
-              <th class="num" data-i18n="thInTok">Token gửi</th>
-              <th class="num" data-i18n="thLat">Độ trễ</th>
-              <th class="num" data-i18n="thInspectCol">Gửi / Nhận</th>
-            </tr>
-          </thead>
-          <tbody id="decisionLogBody"></tbody>
-        </table>
-      </div>
-
-      <!-- LIVE SENT / RECEIVED PAYLOAD X-RAY INSPECTOR -->
-      <div id="payloadInspectorWrap" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-        <div class="section-title" style="margin-bottom:8px;">
-          <span data-i18n="stPayloadXray">Soi Chi Tiết Gói Tin Gửi Đi (Request) ↔ Nhận Về (Response)</span>
-          <span id="pxMetaBadge" class="mono" style="font-size:12px;color:var(--muted);"></span>
-        </div>
-        <div id="payloadInspectorBody"></div>
-      </div>
     </div>
   </div>
 
@@ -692,50 +692,50 @@
 <script>
 const I18N = {
   vi: {
-    hdrTitle: 'Tokgon — Giám Sát Trực Tiếp & Định Tuyến Clef / Jev',
-    liveOn: '● Trực tiếp (4s)',
-    liveOff: '⏸ Đã tạm dừng',
-    p7: '7 ngày qua', p30: '30 ngày qua', p90: '90 ngày qua', pAll: 'Toàn bộ lịch sử',
+    hdrTitle: 'Tokgon — Theo dõi phiên đang chạy & lọc gọn Token',
+    liveOn: '● Tự cập nhật (4s)',
+    liveOff: '⏸ Đang dừng',
+    p7: '7 ngày qua', p30: '30 ngày qua', p90: '90 ngày qua', pAll: 'Tất cả thời gian',
     agAll: 'Mọi công cụ',
-    phRepo: 'Lọc thư mục dự án...',
-    lblAnon: 'Ẩn tên thư mục',
-    mShadow: 'Cổng dừng: Quan sát ngầm',
-    mActive: 'Cổng dừng: Nhắc 1 lần',
-    mOff: 'Cổng dừng: Tắt',
-    btnSync: 'Đồng bộ ngay',
-    btnSyncing: 'Đang đồng bộ...',
+    phRepo: 'Tìm tên dự án...',
+    lblAnon: 'Che tên thư mục',
+    mShadow: 'Nhắc cuối lượt: Chỉ theo dõi',
+    mActive: 'Nhắc cuối lượt: Nhắc chạy test',
+    mOff: 'Nhắc cuối lượt: Tắt',
+    btnSync: 'Làm mới',
+    btnSyncing: 'Đang tải...',
     btnOpenFlex: 'Xuất ảnh PNG',
-    t1: '1. Giám Sát Trực Tiếp (Phiên & Clef/Jev)',
-    t2: '2. Toàn Bộ Lịch Sử Các Phiên',
-    t3: '3. Chấm Điểm & Đo Kiểm Thử',
-    t4: '4. Xuất Ảnh Thống Kê (1600×900)',
+    t1: '1. Theo dõi trực tiếp',
+    t2: '2. Lịch sử các phiên',
+    t3: '3. Chấm điểm & Chạy thử',
+    t4: '4. Xuất ảnh khoe thống kê',
 
-    stInspector: 'Đo Lường Trực Tiếp Phiên Đang Làm Việc (Gom Cả Điều Phối & Worker Trong Swarm)',
-    phSession: 'Dán Conversation ID (vd: ebd78a82-1afb-...)',
-    btnInspect: 'Theo dõi phiên này',
-    lblRecentConvs: 'Các phiên vừa hoạt động gần nhất trên máy (bấm để chọn nhanh):',
-    noSessionFound: 'Không tìm thấy phiên nào khớp với mã "{q}". Hãy kiểm tra lại Conversation ID hoặc bấm "Đồng bộ ngay".',
-    verdictUsedTitle: '✓ PHIÊN NÀY ĐANG SỬ DỤNG TOKGON THỰC TẾ',
-    verdictUsedDesc: 'Ghi nhận {calls} lượt gọi thật ({tCalls} trong transcript · {rCalls} qua Router · {gCalls} kiểm tra cuối lượt), đã giúp cắt giảm trực tiếp ~{saved} token nhiễu.',
-    verdictUnusedTitle: '⚠ PHIÊN NÀY CHƯA GỌI TOKGON LẦN NÀO (0 LƯỢT)',
-    verdictUnusedDesc: 'Từ đầu phiên đến giờ có {large} log dài chưa lọc (~{largeTok} token) và {dup} lần đọc lặp cùng một file. Quy tắc tự động (always_on) đã được bật — ở các bước tiếp theo, Agent và các worker sẽ tự gọi tokgon khi gặp log dài >200 dòng hoặc tìm file.',
-    lblTestCmdHint: 'Lệnh kiểm tra thực tế ngay cho phiên này:',
-    btnCopyCmd: 'Chép lệnh test',
+    stInspector: 'Phiên bạn đang làm',
+    phSession: 'Dán mã phiên vào đây (vd: ebd78a82-1afb-...)',
+    btnInspect: 'Xem phiên này',
+    lblRecentConvs: 'Các phiên vừa mở gần đây (bấm để xem ngay):',
+    noSessionFound: 'Chưa thấy phiên nào có mã "{q}". Bạn kiểm tra lại mã hoặc bấm "Làm mới" nhé.',
+    verdictUsedTitle: '✓ Phiên này đang dùng Tokgon thật',
+    verdictUsedDesc: 'Đã gọi {calls} lần ({tCalls} lần trong lúc làm · {rCalls} lần qua Clef/Jev · {gCalls} lần kiểm tra cuối lượt), giúp bớt được khoảng ~{saved} token thừa.',
+    verdictUnusedTitle: 'Chưa gọi Tokgon lần nào ở phiên này (0 lần)',
+    verdictUnusedDesc: 'Từ đầu phiên đến giờ có {large} đoạn log dài (~{largeTok} token) và {dup} lần đọc lại file cũ. Quy tắc tự động đã bật sẵn — ở các bước tới, khi gặp log dài trên 200 dòng hoặc cần tìm file trong dự án, Agent sẽ tự gọi Tokgon.',
+    lblTestCmdHint: 'Muốn thử gọi thật ngay cho phiên này, bạn chạy lệnh:',
+    btnCopyCmd: 'Chép lệnh',
     btnCopied: 'Đã chép!',
-    sk1: 'Lượt Dùng Tokgon Ở Phiên Này',
-    sk1Sub: 'Đã tiết kiệm thực tế: {saved} token',
-    sk2: 'Lãng Phí Chưa Lọc Trong Phiên',
-    sk2Sub: '{large} log lớn · {dup} đọc lặp · {rew} sửa lặp',
-    sk3: 'Tổng Token Của Cả Phiên',
+    sk1: 'Số lần gọi Tokgon',
+    sk1Sub: 'Đã bớt được: {saved} token',
+    sk2: 'Token thừa chưa lọc',
+    sk2Sub: '{large} log dài · {dup} đọc lại · {rew} sửa lại',
+    sk3: 'Tổng token của phiên',
     sk3Sub: 'Đọc mới: {inTok} · Từ Cache: {cacheTok}',
-    sk4: 'Tỷ Lệ Giữ Ấm Prompt Cache',
-    sk4Sub: '{steps} bước xử lý · Giá trị API ~${cost}',
-    lblSwarmTable: 'Chi tiết từng thành viên trong phiên ({n} thành viên):',
-    thMember: 'Thành viên / Vai trò',
-    thActiveAgo: 'Hoạt động',
+    sk4: 'Dùng lại bộ nhớ Cache',
+    sk4Sub: '{steps} bước làm · Tương đương ~${cost} API',
+    lblSwarmTable: 'Các thành viên đang chạy trong phiên ({n} thành viên):',
+    thMember: 'Thành viên',
+    thActiveAgo: 'Vừa chạy',
     thSteps: 'Số bước',
     thTokgonCalls: 'Gọi Tokgon',
-    thLargeUnfiltered: 'Log lớn chưa lọc',
+    thLargeUnfiltered: 'Log dài chưa lọc',
     roleCoord: 'Điều phối chính',
     roleMain: 'Phiên chính',
     agoJustNow: 'vừa xong',
@@ -745,163 +745,163 @@ const I18N = {
     agoDay: '{d} ngày trước',
     membersBadge: '{n} thành viên',
 
-    rk1: 'Tổng Lượt Gọi Thật Qua Tokgon',
-    rk1Sub: 'Clef: {clef} · Jev: {jev} · Cache 0ms: {cache} · Nội bộ: {local}',
-    rk2: 'Tổng Token Thực Tế Đã Cắt Giảm',
-    rk3: 'Hạn Mức Clef Miễn Phí Hôm Nay',
-    rk3Reset: 'Tự làm mới hạn mức sau {t} (07:00 sáng giờ VN)',
-    rk4: 'Độ Trễ Phản Hồi Trung Bình',
-    rk4Sub: 'Trúng Cache: 0ms · Token qua Router: {inTok}',
-    legCache: 'Cache 0ms', legClef: 'Clef Miễn phí', legJev: 'TypeSafe Jev', legLocal: 'Lọc nội bộ',
+    rk1: 'Tổng số lần gọi thật',
+    rk1Sub: 'Clef: {clef} · Jev: {jev} · Nhớ tạm: {cache} · Trên máy: {local}',
+    rk2: 'Tổng Token đã bớt được',
+    rk3: 'Gói miễn phí Clef hôm nay',
+    rk3Reset: 'Làm mới hạn mức sau {t} (7h sáng mai)',
+    rk4: 'Tốc độ phản hồi trung bình',
+    rk4Sub: 'Nhớ tạm: 0ms · Gửi lên model: {inTok} tok',
+    legCache: 'Nhớ tạm 0ms', legClef: 'Clef miễn phí', legJev: 'TypeSafe Jev', legLocal: 'Lọc trên máy',
 
-    stPoolMatrix: 'Danh Sách Khóa Tài Khoản Clef & Jev Đang Kết Nối',
-    strFree: 'Chiến lược: Ưu tiên khóa miễn phí ($0) trước',
-    strFast: 'Chiến lược: Ưu tiên khóa nhanh nhất',
-    strRR: 'Chiến lược: Chia đều luân phiên',
-    plAuto: 'Nguồn: Tự động xoay (Clef + Jev)',
-    plCF: 'Nguồn: Chỉ Cloudflare Clef',
-    plJev: 'Nguồn: Chỉ TypeSafe Jev',
-    plLocal: 'Nguồn: Chỉ chạy nội bộ',
-    btnAddKey: '+ Thêm khóa mới',
-    lblAddKeyHdr: 'Thêm tài khoản Cloudflare Clef hoặc TypeSafe Jev vào cụm xoay vòng',
+    stPoolMatrix: 'Các tài khoản Clef & Jev đang bật',
+    strFree: 'Dùng gói miễn phí ($0) trước',
+    strFast: 'Chọn bên phản hồi nhanh nhất',
+    strRR: 'Chia đều xoay vòng',
+    plAuto: 'Tự động xoay (Clef + Jev)',
+    plCF: 'Chỉ dùng Cloudflare Clef',
+    plJev: 'Chỉ dùng TypeSafe Jev',
+    plLocal: 'Chỉ lọc nhanh trên máy',
+    btnAddKey: '+ Thêm tài khoản',
+    lblAddKeyHdr: 'Thêm tài khoản Cloudflare Clef hoặc TypeSafe Jev',
     akCF: 'Cloudflare Workers AI (Clef miễn phí 9.000 Neurons/ngày)',
     akJev: 'TypeSafe AI (jev-latest)',
-    phAkName: 'Tên gợi nhớ (vd: cf-free-3, jev-main)',
+    phAkName: 'Tên dễ nhớ (vd: cf-free-3, jev-main)',
     phAkAcc: 'Cloudflare Account ID',
     phAkSec: 'API Token / API Key',
-    lblKeySafe: 'Lưu an toàn trong trình quản lý khóa của hệ điều hành (không lưu file lộ thiên).',
+    lblKeySafe: 'Khóa được lưu kín trong máy (không ghi ra file code).',
     btnCancel: 'Đóng',
     btnSaveKey: 'Kiểm tra & Lưu',
-    msgPinging: 'Đang kiểm tra kết nối trực tiếp...',
-    msgSavedKey: 'Đã xác thực & lưu khóa [{name}] ({lat}ms)!',
-    epReady: '● SẴN SÀNG',
+    msgPinging: 'Đang thử kết nối...',
+    msgSavedKey: 'Đã lưu [{name}] ngon lành ({lat}ms)!',
+    epReady: '● ĐANG BẬT',
     epCooldown: 'TẠM NGHỈ {m}p',
     epTierCF: 'CLEF MIỄN PHÍ',
     epTierCFBack: 'CLEF DỰ PHÒNG',
     epTierJev: 'TYPESAFE JEV',
-    epQuotaJev: 'Khóa dự phòng trực tiếp · Tự động đỡ khi hết hạn mức miễn phí',
-    epToday: 'Lượt hôm nay',
-    epTotal: 'Tổng lượt thật',
-    epTokIn: 'Token vào',
-    epPingLat: 'Độ trễ',
-    btnPing: 'Kiểm tra',
-    confirmRemove: 'Xóa khóa "{name}" khỏi danh sách?',
+    epQuotaJev: 'Tài khoản dự phòng · Tự chạy tiếp khi hết gói miễn phí',
+    epToday: 'Hôm nay',
+    epTotal: 'Tổng lần gọi',
+    epTokIn: 'Token gửi',
+    epPingLat: 'Tốc độ',
+    btnPing: 'Thử mạng',
+    confirmRemove: 'Xóa tài khoản "{name}" khỏi máy?',
 
-    stDecisionLogs: 'Nhật Ký Các Lượt Gọi Thật Từ Agent (Đã Loại Bỏ Toàn Bộ Dữ Liệu Giả / Benchmark)',
-    lfAll: 'Tất cả tác vụ',
+    stDecisionLogs: 'Lịch sử gọi thật từ Agent',
+    lfAll: 'Mọi việc',
     lfFilter: 'Lọc log dài (filter-log)',
-    lfRank: 'Xếp hạng file (rank-context)',
+    lfRank: 'Chọn file cần đọc (rank-context)',
     lfGate: 'Kiểm tra cuối lượt (stop-gate)',
-    lfDecide: 'Quyết định nhanh (decide)',
-    btnClearLogs: 'Xóa nhật ký để test mới',
-    confirmClearLogs: 'Xóa toàn bộ nhật ký lượt gọi cũ để bắt đầu đo kiểm thực tế từ con số 0?',
-    thTime: 'Giờ máy',
-    thSession: 'Phiên làm việc',
-    thTask: 'Tác vụ',
-    thRoute: 'Nơi xử lý',
-    thOutcome: 'Kết quả thực tế & Token tiết kiệm',
-    thInTok: 'Token vào',
-    thLat: 'Độ trễ',
-    emptyLogs: 'Hiện chưa có lượt gọi thực tế nào (nhật ký sạch 100%, không có dữ liệu mẫu). Khi Agent chạy lệnh lọc log, xếp hạng file hoặc kết thúc lượt sửa code, kết quả sẽ hiện trực tiếp tại đây.',
+    lfDecide: 'Hỏi nhanh (decide)',
+    btnClearLogs: 'Xóa lịch sử để test lại',
+    confirmClearLogs: 'Xóa hết lịch sử cũ để theo dõi lại từ đầu?',
+    thTime: 'Giờ',
+    thSession: 'Phiên',
+    thTask: 'Việc làm',
+    thRoute: 'Chạy qua',
+    thOutcome: 'Kết quả',
+    thInTok: 'Token gửi',
+    thLat: 'Tốc độ',
+    emptyLogs: 'Chưa có lần gọi nào. Ngay khi Agent chạy lọc log, tìm file hoặc kết thúc một lượt sửa code, dòng mới sẽ hiện ra ở đây.',
     taskFilter: 'Lọc log dài',
-    taskRank: 'Chọn file liên quan',
+    taskRank: 'Chọn file cần đọc',
     taskGate: 'Kiểm tra cuối lượt',
-    taskDecide: 'Quyết định nhanh',
+    taskDecide: 'Hỏi nhanh',
 
-    kl1: 'Tổng Số Phiên & Lượt Giao Việc',
-    kl1Sub: '{turns} lượt yêu cầu · {c} Claude / {a} AGY / {x} Codex',
-    kl2: 'Tổng Quy Mô Token Đã Xử Lý',
-    kl2Sub: 'Đọc từ Cache: {cache} · Đọc mới + Xuất: {direct}',
-    kl3: 'Tỷ Lệ Tái Sử Dụng Prompt Cache',
-    kl3Sub: 'Giá trị API tương đương: ~${cost}',
-    kl4: 'Lượng Token Thừa Có Thể Cắt Giảm',
-    kl4Sub: '~${usd} · {dup} lần đọc lặp · {logs} log lớn',
-    stDaily: 'Biểu Đồ Hoạt Động 28 Ngày (Vàng = Claude · Xanh = Antigravity)',
-    stSplit: 'Tỷ Trọng Theo Công Cụ',
-    thAgent: 'Công cụ', thSessCnt: 'Số phiên', thOutTok: 'Token xuất',
-    stRepos: 'Thống Kê Theo Thư Mục Dự Án',
-    stRepoHint: 'Bấm vào tên thư mục để lọc riêng dự án đó',
-    thWorkspace: 'Thư mục dự án', thSessSplit: 'Số phiên (Claude / AGY)',
-    thUncached: 'Token đọc mới', thCacheRead: 'Đọc từ Cache',
-    thDupRead: 'Đọc lặp file', thRework: 'Sửa lặp', thLargeLog: 'Log lớn',
-    stTopSess: 'Danh Sách Các Phiên Làm Việc (Bấm Vào Phiên Để Đo Chi Tiết Ở Tab 1)',
-    srRecent: 'Sắp xếp: Mới hoạt động gần nhất',
-    srTokens: 'Sắp xếp: Tốn nhiều Token nhất',
-    srWaste: 'Sắp xếp: Nhiều log thừa & đọc lặp nhất',
-    thStarted: 'Thời gian', thAgentModel: 'Công cụ & Model',
-    thTokgonUsed: 'Dùng Tokgon', thDupRework: 'Đọc lặp / Sửa lặp', thPrompt: 'Yêu cầu gần nhất',
-    hiddenPrompt: '[Đã ẩn nội dung yêu cầu]',
+    kl1: 'Tổng số phiên & lượt nhắn',
+    kl1Sub: '{turns} lượt nhắn · {c} Claude / {a} AGY / {x} Codex',
+    kl2: 'Tổng lượng Token đã dùng',
+    kl2Sub: 'Từ Cache: {cache} · Đọc mới + Trả lời: {direct}',
+    kl3: 'Tỷ lệ dùng lại bộ nhớ Cache',
+    kl3Sub: 'Nếu trả theo giá lẻ API: ~${cost}',
+    kl4: 'Token thừa có thể bớt thêm',
+    kl4Sub: '~${usd} · {dup} lần đọc lại · {logs} log dài',
+    stDaily: 'Mức độ dùng 28 ngày qua (Vàng = Claude · Xanh = Antigravity)',
+    stSplit: 'Dùng công cụ nào nhiều nhất',
+    thAgent: 'Công cụ', thSessCnt: 'Số phiên', thOutTok: 'Trả lời',
+    stRepos: 'Thống kê theo từng dự án',
+    stRepoHint: 'Bấm tên dự án để xem riêng dự án đó',
+    thWorkspace: 'Dự án', thSessSplit: 'Số phiên (Claude / AGY)',
+    thUncached: 'Đọc mới', thCacheRead: 'Từ Cache',
+    thDupRead: 'Đọc lại file', thRework: 'Sửa lại', thLargeLog: 'Log dài',
+    stTopSess: 'Danh sách các phiên (Bấm vào mã phiên để xem chi tiết ở Tab 1)',
+    srRecent: 'Mới chạy gần đây nhất',
+    srTokens: 'Tốn nhiều Token nhất',
+    srWaste: 'Nhiều log dài & đọc lại nhất',
+    thStarted: 'Lúc mở', thAgentModel: 'Công cụ & Model',
+    thTokgonUsed: 'Dùng Tokgon', thDupRework: 'Đọc lại / Sửa lại', thPrompt: 'Tin nhắn gần nhất',
+    hiddenPrompt: '[Đã che nội dung]',
 
-    stAuditScore: 'Điểm Hiệu Quả Quy Trình Làm Việc Với AI',
-    auditGrade: 'Hạng {g}',
-    auditSessions: 'Phân tích trên {n} phiên thực tế',
-    stAuditRecs: 'Chẩn Đoán Điểm Nghẽn & Khuyến Nghị Cụ Thể',
-    auditSummaryBanner: 'Đã tiết kiệm thực tế {saved} token ({calls} lượt gọi) · Còn có thể cắt giảm thêm ~{rec} token từ log dài và đọc lặp file.',
-    dim_cache: 'Khả năng giữ ấm Prompt Cache',
-    dim_read: 'Hiệu quả đọc file (ít đọc lặp)',
-    dim_rework: 'Độ chuẩn xác khi sửa code (ít sửa lặp)',
-    dim_logs: 'Kiểm soát log dài trên Terminal',
-    dim_verify: 'Kỷ luật chạy lệnh kiểm tra sau khi sửa code',
-    find_cache_good: 'Tỷ lệ tái sử dụng Prompt Cache rất tốt ({pct}%) — giữ ổn định một model xuyên suốt phiên phát huy hiệu quả rõ rệt.',
-    find_cache_low: 'Tỷ lệ trúng Prompt Cache còn thấp ({pct}%) — nên gộp các việc cùng module vào một phiên thay vì đổi model giữa chừng.',
-    find_read: '{pct}% số lần đọc file là đọc lặp lại file đã mở trước đó ({dup}/{tot} lần đọc).',
-    find_rework: '{pct}% số lần sửa code là sửa đi sửa lại trên cùng một file ({rew} lần sửa lặp).',
-    find_logs: 'Có {cnt} kết quả lệnh quá dài (>10KB), chiếm khoảng ~{tok} token thô.',
-    find_verify: '{pct}% các phiên có sửa code đã chạy lệnh biên dịch hoặc kiểm thử trước khi dừng.',
-    rec_cache: 'Gộp các yêu cầu liên quan trong cùng module vào một phiên làm việc thay vì mở quá nhiều phiên ngắn hoặc đổi model liên tục.',
-    rec_read: 'Tỷ lệ đọc lặp file đang cao ({pct}%): hãy dùng tokgon rank-context khi tìm hiểu dự án lớn và ghi chú cấu trúc thư mục vào AGENTS.md.',
-    rec_rework: 'Có hiện tượng sửa đi sửa lại một file nhiều lần: với tính năng phức tạp, nên chốt rõ nguyên nhân gốc trước khi sửa hàng loạt.',
-    rec_logs: 'Phát hiện nhiều log build/test dài tràn vào ngữ cảnh: hãy lọc qua tokgon filter-log đối với mọi kết quả dài trên 200 dòng.',
-    rec_verify: 'Một số phiên sửa code kết thúc mà chưa chạy lệnh build/test: bạn có thể bật "Cổng dừng: Nhắc 1 lần" để hệ thống tự nhắc kiểm tra.',
-    rec_good: 'Quy trình làm việc và tỷ lệ giữ ấm Prompt Cache đang rất tốt — tiếp tục duy trì!',
+    stAuditScore: 'Chấm điểm cách dùng AI hiện tại',
+    auditGrade: 'Mức {g}',
+    auditSessions: 'Tính trên {n} phiên của bạn',
+    stAuditRecs: 'Chỗ đang tốn Token & Cách khắc phục',
+    auditSummaryBanner: 'Đã bớt được {saved} token ({calls} lần gọi) · Vẫn còn khoảng ~{rec} token có thể tiết kiệm thêm từ log dài và đọc lặp file.',
+    dim_cache: 'Giữ bộ nhớ đệm (Cache) ổn định',
+    dim_read: 'Đọc file gọn, ít đọc đi đọc lại',
+    dim_rework: 'Sửa code trúng đích, ít sửa đi sửa lại',
+    dim_logs: 'Gạn bớt log dài trên Terminal',
+    dim_verify: 'Chạy test kiểm tra sau khi sửa code',
+    find_cache_good: 'Dùng lại Cache rất tốt ({pct}%) — giữ nguyên một model trong suốt phiên giúp đỡ tốn token nhất.',
+    find_cache_low: 'Tỷ lệ dùng lại Cache hơi thấp ({pct}%) — hạn chế đổi model giữa chừng trong cùng một phiên.',
+    find_read: '{pct}% số lần mở file là đọc lại file đã xem rồi ({dup}/{tot} lần).',
+    find_rework: '{pct}% số lần sửa là sửa đi sửa lại trên cùng một file ({rew} lần).',
+    find_logs: 'Có {cnt} lần lệnh in ra log quá dài (>10KB), ngốn khoảng ~{tok} token.',
+    find_verify: '{pct}% các phiên sửa code đều chạy lệnh build hoặc test trước khi dừng.',
+    rec_cache: 'Nên làm trọn vẹn từng việc trong một phiên thay vì tách vụn nhiều phiên ngắn hoặc đổi model liên tục.',
+    rec_read: 'Đang đọc lặp lại file khá nhiều ({pct}%): khi vào dự án lớn, cho Agent chạy tokgon rank-context để tìm đúng file ngay từ đầu.',
+    rec_rework: 'Một số file bị sửa đi sửa lại nhiều lần: với lỗi khó, nên tìm rõ nguyên nhân gốc trước khi sửa hàng loạt.',
+    rec_logs: 'Log build/test dài đang chiếm nhiều chỗ: hãy cho lọc qua tokgon filter-log khi log dài quá 200 dòng.',
+    rec_verify: 'Vài phiên sửa code xong chưa chạy test: bạn có thể bật "Nhắc cuối lượt: Nhắc chạy test" trên thanh trên cùng.',
+    rec_good: 'Cách làm việc hiện tại rất gọn gàng và tiết kiệm — cứ thế phát huy!',
 
-    stBenchSav: 'Đo Kiểm Thử Độc Lập: Nén Log Dài & Xếp Hạng File (Không Ghi Vào Nhật Ký Thật)',
-    btnRunSav: 'Chạy đo đối chứng trên log thật',
+    stBenchSav: 'Chạy thử nghiệm nén log trên dữ liệu thật của máy (Không cộng vào lịch sử thật ở Tab 1)',
+    btnRunSav: 'Chạy thử nén log ngay',
     btnRunning: 'Đang chạy...',
-    descBenchSav: 'Lấy các đoạn log dài (>10KB) có sẵn trên ổ cứng để đo tỷ lệ nén trước-sau và tỷ lệ giữ lại dòng lỗi gốc (chạy tách biệt hoàn toàn, không cộng vào số lượt thật ở Tab 1).',
-    thSample: 'Mẫu log', thRawTok: 'Trước khi lọc', thAfterTok: 'Sau lọc (+220 ovhd)', thNetSaved: 'Giảm thực tế', thRecall: 'Giữ dòng lỗi',
-    stBenchRep: 'Đo Kiểm Thử Độc Lập: Phát Hiện Lượt Dừng Khi Chưa Chạy Test',
-    btnRunRep: 'Chạy kiểm thử lịch sử',
-    descBenchRep: 'Đối chiếu các phiên sửa code cũ với bộ quy tắc nội bộ và Clef/Jev mà không tốn token của Claude hay Antigravity.',
-    thEditedFiles: 'File code sửa', thVerifyCmds: 'Lệnh test', thLocalVerdict: 'Quy tắc nội bộ', thReason: 'Lý do',
+    descBenchSav: 'Lấy thử vài đoạn log dài có sẵn trên ổ cứng để xem trước và sau khi lọc giảm được bao nhiêu % và có giữ đủ dòng báo lỗi không.',
+    thSample: 'Mẫu thử', thRawTok: 'Trước khi lọc', thAfterTok: 'Sau khi lọc', thNetSaved: 'Bớt được', thRecall: 'Giữ dòng lỗi',
+    stBenchRep: 'Chạy thử kiểm tra các phiên sửa code cũ',
+    btnRunRep: 'Chạy thử ngay',
+    descBenchRep: 'Thử chấm lại các phiên cũ bằng Clef/Jev xem có phát hiện đúng các lượt quên chạy test không (không tốn token của Claude hay Antigravity).',
+    thEditedFiles: 'File đã sửa', thVerifyCmds: 'Lệnh test', thLocalVerdict: 'Luật trên máy', thReason: 'Ghi chú',
 
-    flexTitle: 'Xuất Ảnh Thống Kê Clef/Jev & Đa Agent (1600×900 PNG)',
-    flexSub: 'Tự động ẩn tên thư mục dự án riêng tư khi xuất ảnh để bạn thoải mái chia sẻ.',
-    thEmerald: 'Giao diện: Ngọc Lục Bảo', thAurora: 'Giao diện: Tím Cực Quang', thGold: 'Giao diện: Vàng Hổ Phách',
-    btnDownloadPng: 'Tải ảnh PNG (1600×900)', btnCopyPng: 'Sao chép ảnh',
-    subStatusFmt: 'v{ver} · Cập nhật lúc {time} · {calls} lượt gọi thật ({clef} Clef · {jev} Jev · {cache} Cache) · {sess} phiên trên máy',
+    flexTitle: 'Xuất ảnh khoe thống kê Clef/Jev & Token (1600×900 PNG)',
+    flexSub: 'Khi xuất ảnh sẽ tự che tên thư mục dự án riêng tư.',
+    thEmerald: 'Màu: Xanh Ngọc', thAurora: 'Màu: Tím Đêm', thGold: 'Màu: Vàng Cam',
+    btnDownloadPng: 'Tải ảnh PNG', btnCopyPng: 'Chép ảnh',
+    subStatusFmt: 'v{ver} · Cập nhật {time} · {calls} lần gọi thật ({clef} Clef · {jev} Jev · {cache} Nhớ tạm) · {sess} phiên trên máy',
 
-    stModelShare: 'Tỷ Lệ Gọi Các Model Ra Quyết Định (%)',
-    thModelAcct: 'Model & Khóa xử lý',
-    thCallsCnt: 'Số lượt',
+    stModelShare: 'Tỷ lệ gọi từng Model (%)',
+    thModelAcct: 'Model & Tài khoản',
+    thCallsCnt: 'Số lần',
     thSharePct: 'Tỷ lệ %',
-    thAvgLat: 'Độ trễ TB',
-    thSavedPctCol: 'Tiết kiệm (% nén)',
-    stFunnelPct: 'Thước Đo Hiệu Quả Nén Token (%) & Tỷ Lệ Tác Vụ',
-    fnRawLbl: '1. Dữ liệu thô gốc',
-    fnRawSub: 'Trước khi qua Tokgon (100%)',
-    fnSentLbl: '2. Gửi sang Clef / Jev',
-    fnSentSub: '0 token xuất trả về',
+    thAvgLat: 'Tốc độ',
+    thSavedPctCol: 'Đã bớt (% giảm)',
+    stFunnelPct: 'Tokgon đã lọc bớt được bao nhiêu %?',
+    fnRawLbl: '1. Trước khi lọc',
+    fnRawSub: 'Dữ liệu gốc (100%)',
+    fnSentLbl: '2. Gửi lên chấm điểm',
+    fnSentSub: '0 token trả về',
     fnKeptLbl: '3. Giữ lại cho Agent',
-    fnKeptSub: 'Đã gạn sạch nhiễu',
-    fnWinLbl: '4. Tỷ lệ cắt giảm ròng',
+    fnKeptSub: 'Phần cốt lõi',
+    fnWinLbl: '4. Đã giảm bớt',
     fnWinSub: 'Tiết kiệm {saved} tok',
-    fnBadgeFmt: 'Giảm ròng {pct}',
-    msBadgeFmt: 'Tổng {n} lượt (100%)',
-    thInspectCol: 'Gửi / Nhận',
-    btnInspectRow: 'Xem Gửi/Nhận',
-    stPayloadXray: 'Soi Chi Tiết Gói Tin Gửi Đi (Request) ↔ Nhận Về (Response)',
-    pxEmpty: 'Chưa có gói tin thực tế nào. Ngay khi Agent gọi filter-log, rank-context, stop-gate hoặc decide, khung này sẽ tự mở gói tin mới nhất (hoặc bấm "Xem Gửi/Nhận" ở bất kỳ dòng nào) để bạn xem tận mắt toàn bộ nội dung gửi đi và điểm xác suất trả về.',
-    pxSentHdr: '📤 NỘI DUNG GỬI ĐI (Request gửi tới Model)',
-    pxRecvHdr: '📥 NỘI DUNG NHẬN VỀ (Model trả về & Kết quả lọc)',
+    fnBadgeFmt: 'Giảm {pct}',
+    msBadgeFmt: 'Tổng {n} lần (100%)',
+    thInspectCol: 'Chi tiết',
+    btnInspectRow: 'Xem',
+    stPayloadXray: 'Xem chi tiết: Gửi đi gì ↔ Nhận về gì',
+    pxEmpty: 'Chưa có dữ liệu gửi/nhận nào vì chưa có lần gọi thật. Ngay khi Agent gọi Tokgon lần đầu tiên, khung này sẽ tự hiện câu hỏi gửi đi bên trái và điểm % trả về bên phải.',
+    pxSentHdr: '📤 GỬI ĐI (Câu hỏi & dữ liệu gửi lên Model)',
+    pxRecvHdr: '📥 NHẬN VỀ (Điểm % Model chấm & Kết quả sau lọc)',
     pxCopyReq: 'Chép JSON gửi đi',
     pxCopyResp: 'Chép JSON nhận về',
-    pxQuestionsLbl: 'Các câu hỏi chấm điểm gửi đi ({n} câu):',
-    pxAnswersLbl: 'Điểm xác suất / Lựa chọn từ Clef & Jev ({n} kết quả):',
-    pxPreviewLbl: 'Nội dung sau khi lọc trả về cho Agent chính:',
-    pxRawJsonLbl: 'Dữ liệu JSON gốc đầy đủ:',
-    sessPctBar: 'Tỷ lệ nén trong phiên: {comp} · Chặn lọc log lớn: {inter}% · Tỷ lệ bước dùng Tokgon: {adopt}%',
-    sessModelSplitLbl: 'Tỷ lệ model ra quyết định trong phiên này:'
+    pxQuestionsLbl: 'Câu hỏi gửi lên để chấm điểm ({n} câu):',
+    pxAnswersLbl: 'Điểm % hoặc lựa chọn trả về ({n} mục):',
+    pxPreviewLbl: 'Nội dung gọn gàng trả về cho Agent:',
+    pxRawJsonLbl: 'Dữ liệu JSON đầy đủ:',
+    sessPctBar: 'Đã lọc giảm ở phiên này: {comp} · Log dài đã chặn lọc: {inter}% · Tỷ lệ bước dùng Tokgon: {adopt}%',
+    sessModelSplitLbl: 'Tỷ lệ dùng các model ở phiên này:'
   },
 
   en: {
@@ -1800,7 +1800,7 @@ function renderInspector(data) {
 
     <div>
       <div style="font-size:12.5px;font-weight:700;color:#cbd5e1;margin-bottom:7px;">${esc(t('lblSwarmTable', { n: (ins.members || []).length }))}</div>
-      <div style="overflow-x:auto;">
+      <div style="overflow:auto;max-height:215px;border:1px solid #1e3150;border-radius:9px;">
         <table>
           <thead>
             <tr>

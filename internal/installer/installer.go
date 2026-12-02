@@ -67,10 +67,34 @@ func SetupGlobal(currentExe string, installHooks bool) (SetupResult, error) {
 		res.Steps = append(res.Steps, CheckItem{Name: "Install Binary", Status: "ok", Detail: targetExe})
 	}
 
-	// Also refresh any other existing `tokgon` binary already on PATH (e.g. ~/bin/tokgon.exe) so no stale binary shadows targetExe!
-	if existingOnPath, lookErr := exec.LookPath(binName); lookErr == nil && !sameFilePath(existingOnPath, targetExe) && !sameFilePath(existingOnPath, currentExe) {
-		if binBytes, readErr := os.ReadFile(currentExe); readErr == nil {
-			_ = updater.AtomicReplaceBinary(existingOnPath, binBytes)
+	// Refresh ALL existing `tokgon` binaries across PATH & common user bin folders (e.g. ~/bin/tokgon.exe)
+	// Note: Go's exec.LookPath on Windows checks "." first, which would miss ~/bin/tokgon.exe when run from build dir!
+	if binBytes, readErr := os.ReadFile(currentExe); readErr == nil {
+		seenDirs := map[string]bool{}
+		candDirs := append(strings.Split(os.Getenv("PATH"), string(os.PathListSeparator)),
+			filepath.Join(home, "bin"),
+			filepath.Join(home, ".local", "bin"),
+			filepath.Join(home, "go", "bin"),
+		)
+		for _, dir := range candDirs {
+			dir = strings.TrimSpace(dir)
+			if dir == "" || dir == "." {
+				continue
+			}
+			normDir := strings.ToLower(filepath.Clean(dir))
+			if seenDirs[normDir] {
+				continue
+			}
+			seenDirs[normDir] = true
+			otherExe := filepath.Join(dir, binName)
+			if sameFilePath(otherExe, targetExe) || sameFilePath(otherExe, currentExe) {
+				continue
+			}
+			if fi, stErr := os.Stat(otherExe); stErr == nil && !fi.IsDir() {
+				if updater.AtomicReplaceBinary(otherExe, binBytes) == nil {
+					res.Steps = append(res.Steps, CheckItem{Name: "Synced PATH Binary", Status: "ok", Detail: otherExe})
+				}
+			}
 		}
 	}
 

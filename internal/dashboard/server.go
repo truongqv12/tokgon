@@ -144,6 +144,7 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 			http.NotFound(w, r)
 			return
 		}
+		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(embeddedHTML)
 	})
@@ -660,6 +661,7 @@ func requestPreviousInstanceShutdown(addr string) {
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	_ = json.NewEncoder(w).Encode(v)
 }
