@@ -4,13 +4,17 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"os/exec"
+	"os/signal"
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"tokgon/internal/audit"
@@ -571,20 +575,88 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 		writeJSON(w, map[string]any{"ok": true, "replay": res})
 	})
 
-	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	var srv *http.Server
+	mux.HandleFunc("/api/shutdown", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.Header.Get("X-Tokgon-Replace") != "1" {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true})
+		go func() {
+			time.Sleep(40 * time.Millisecond)
+			if srv != nil {
+				_ = srv.Close()
+			}
+		}()
+	})
+
+	actualPort := port
+	addr := fmt.Sprintf("127.0.0.1:%d", actualPort)
 	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		// Ask any previous local Tokgon Dashboard instance on this port to release the socket cleanly
+		requestPreviousInstanceShutdown(addr)
+		for i := 0; i < 10; i++ {
+			time.Sleep(60 * time.Millisecond)
+			if ln, err = net.Listen("tcp", addr); err == nil {
+				break
+			}
+		}
+	}
+	if err != nil {
+		// Fallback to next available port if another application holds the default port
+		for p := port + 1; p <= port+15; p++ {
+			tryAddr := fmt.Sprintf("127.0.0.1:%d", p)
+			if ln2, err2 := net.Listen("tcp", tryAddr); err2 == nil {
+				ln = ln2
+				addr = tryAddr
+				actualPort = p
+				err = nil
+				fmt.Printf("Note: port %d was in use; switched to port %d.\n", port, actualPort)
+				break
+			}
+		}
+	}
 	if err != nil {
 		return err
 	}
+
+	srv = &http.Server{Handler: mux}
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-sigCh
+		fmt.Println("\nStopping Tokgon Dashboard...")
+		_ = srv.Close()
+	}()
+	defer signal.Stop(sigCh)
+
 	url := "http://" + addr
 	fmt.Printf("Tokgon Dashboard listening at %s (Ctrl+C to stop)\n", url)
 	if config.IsHeadlessOrSSH() {
 		fmt.Printf("  [Headless / SSH Server detected] Forward port to your laptop browser with:\n")
-		fmt.Printf("  ssh -N -L %d:127.0.0.1:%d <user>@<server-ip>\n", port, port)
+		fmt.Printf("  ssh -N -L %d:127.0.0.1:%d <user>@<server-ip>\n", actualPort, actualPort)
 	} else if autoOpen {
 		openBrowser(url)
 	}
-	return http.Serve(ln, mux)
+	serveErr := srv.Serve(ln)
+	if errors.Is(serveErr, http.ErrServerClosed) {
+		return nil
+	}
+	return serveErr
+}
+
+func requestPreviousInstanceShutdown(addr string) {
+	req, err := http.NewRequest(http.MethodPost, "http://"+addr+"/api/shutdown", nil)
+	if err != nil {
+		return
+	}
+	req.Header.Set("X-Tokgon-Replace", "1")
+	client := &http.Client{Timeout: 350 * time.Millisecond}
+	resp, err := client.Do(req)
+	if err == nil && resp != nil {
+		_ = resp.Body.Close()
+	}
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
