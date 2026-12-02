@@ -127,9 +127,13 @@ func (j *JevProvider) Decide(ctx context.Context, req Request) (Response, error)
 	}
 
 	out := Response{
-		Provider: "jev",
-		Model:    model,
-		Answers:  make(map[string]Answer),
+		Provider:     "jev",
+		Model:        model,
+		Answers:      make(map[string]Answer),
+		WireURL:      j.baseURL + "/v1/systemone",
+		WireStatus:   httpResp.StatusCode,
+		WireRequest:  ScrubRawJSON(bodyBytes),
+		WireResponse: ScrubRawJSON(respBytes),
 	}
 
 	var parsed struct {

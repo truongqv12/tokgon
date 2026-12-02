@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -2007,6 +2008,75 @@ func shortRunes(s string, max int) string {
 	return string(runes[:max]) + "…"
 }
 
+func formatModelAnswersSummary(ansMap map[string]any, caller string) string {
+	if len(ansMap) == 0 {
+		return ""
+	}
+	if caller == "stop_gate" {
+		extractPct := func(k string) string {
+			m, ok := ansMap[k].(map[string]any)
+			if !ok {
+				return ""
+			}
+			p, _ := m["prob"].(float64)
+			return fmt.Sprintf("%.1f%%", p*100)
+		}
+		var parts []string
+		if v := extractPct("unfinished_tasks"); v != "" {
+			parts = append(parts, "unfinished="+v)
+		}
+		if v := extractPct("unverified_code_edits"); v != "" {
+			parts = append(parts, "unverified="+v)
+		}
+		if v := extractPct("stopped_on_error"); v != "" {
+			parts = append(parts, "error="+v)
+		}
+		if len(parts) > 0 {
+			return strings.Join(parts, " · ")
+		}
+	}
+
+	type kv struct {
+		k    string
+		prob float64
+		txt  string
+	}
+	var items []kv
+	for k, rawV := range ansMap {
+		m, ok := rawV.(map[string]any)
+		if !ok {
+			continue
+		}
+		if ch, _ := m["choice"].(string); ch != "" {
+			conf, _ := m["confidence"].(float64)
+			items = append(items, kv{k: k, prob: conf, txt: fmt.Sprintf("%s=%s (%.0f%%)", k, ch, conf*100)})
+		} else if sc, _ := m["score"].(float64); sc > 0 {
+			items = append(items, kv{k: k, prob: sc, txt: fmt.Sprintf("%s=%.2f", k, sc)})
+		} else {
+			p, _ := m["prob"].(float64)
+			items = append(items, kv{k: k, prob: p, txt: fmt.Sprintf("%s=%.1f%%", k, p*100)})
+		}
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].prob != items[j].prob {
+			return items[i].prob > items[j].prob
+		}
+		return items[i].k < items[j].k
+	})
+	maxShow := 2
+	if len(items) == 3 {
+		maxShow = 3
+	}
+	var out []string
+	for i := 0; i < len(items) && i < maxShow; i++ {
+		out = append(out, items[i].txt)
+	}
+	if len(items) > maxShow {
+		out = append(out, fmt.Sprintf("+%d", len(items)-maxShow))
+	}
+	return strings.Join(out, " · ")
+}
+
 func populateHumanIO(r *DecisionLogRecord) {
 	if r == nil {
 		return
@@ -2020,146 +2090,106 @@ func populateHumanIO(r *DecisionLogRecord) {
 		_ = json.Unmarshal([]byte(r.ResponsePayload), &resp)
 	}
 
+	if strings.HasPrefix(strings.ToLower(r.Provider), "local") {
+		r.InputPreview = "Không gọi Clef/Jev (lọc nội bộ trên máy)"
+		r.OutputPreview = firstNonEmptyStr(r.HumanSummary, r.AnswerSummary)
+		return
+	}
+
+	var sentQuestions map[string]any
+	var stateObj map[string]any
+	if wr, ok := req["wire_request"].(map[string]any); ok {
+		sentQuestions, _ = wr["questions"].(map[string]any)
+		stateObj, _ = wr["state"].(map[string]any)
+	}
+	if sm, ok := req["sent_to_model"].(map[string]any); ok {
+		if len(sentQuestions) == 0 {
+			sentQuestions, _ = sm["questions"].(map[string]any)
+		}
+		if stateObj == nil {
+			stateObj, _ = sm["state_obj"].(map[string]any)
+		}
+	}
+	if len(sentQuestions) == 0 {
+		sentQuestions, _ = req["questions"].(map[string]any)
+	}
+	if stateObj == nil {
+		stateObj, _ = req["state_obj"].(map[string]any)
+	}
+
+	qCnt := len(sentQuestions)
+	qType := "noul"
+	firstInstr := ""
+	if qCnt > 0 {
+		var keys []string
+		for k := range sentQuestions {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		if qm, ok := sentQuestions[keys[0]].(map[string]any); ok {
+			if tp, _ := qm["type"].(string); tp != "" {
+				qType = tp
+			}
+			firstInstr, _ = qm["instructions"].(string)
+		}
+	}
+
+	ansMap, _ := resp["model_answers"].(map[string]any)
+	ansSummary := formatModelAnswersSummary(ansMap, r.Caller)
+
 	switch r.Caller {
 	case "rank_context":
 		q, _ := req["query"].(string)
-		repo, _ := req["repo_root"].(string)
-		cands, _ := req["total_candidates"].(float64)
-		repoBase := ""
-		if repo != "" {
-			repoBase = filepath.Base(repo)
+		if q == "" && stateObj != nil {
+			q, _ = stateObj["task_query"].(string)
 		}
-		if q != "" {
-			if cands > 0 && repoBase != "" {
-				r.InputPreview = fmt.Sprintf("Tìm: \"%s\" (%d file trong %s)", shortRunes(q, 58), int(cands), repoBase)
-			} else {
-				r.InputPreview = fmt.Sprintf("Tìm: \"%s\"", shortRunes(q, 68))
-			}
+		if qCnt > 0 {
+			r.InputPreview = fmt.Sprintf("[%dx %s] state: %d file + query \"%s\"", qCnt, qType, qCnt, shortRunes(q, 38))
+		} else if q != "" {
+			r.InputPreview = fmt.Sprintf("state: query \"%s\"", shortRunes(q, 48))
 		} else {
-			r.InputPreview = firstNonEmptyStr(r.QuestionSummary, "Quét & xếp hạng file dự án")
+			r.InputPreview = r.QuestionSummary
 		}
-
-		if rr, ok := resp["ranking_result"].(map[string]any); ok {
-			if rf, ok := rr["ranked_files"].([]any); ok && len(rf) > 0 {
-				var names []string
-				for i := 0; i < len(rf) && i < 3; i++ {
-					if m, ok := rf[i].(map[string]any); ok {
-						if p, ok := m["path"].(string); ok && p != "" {
-							names = append(names, filepath.Base(p))
-						}
-					}
-				}
-				more := ""
-				if len(rf) > 3 {
-					more = fmt.Sprintf(" +%d file", len(rf)-3)
-				}
-				r.OutputPreview = fmt.Sprintf("Top %d file: %s%s", len(rf), strings.Join(names, ", "), more)
-				return
-			}
-		}
-		r.OutputPreview = firstNonEmptyStr(r.HumanSummary, r.AnswerSummary)
+		r.OutputPreview = firstNonEmptyStr(ansSummary, r.AnswerSummary, r.HumanSummary)
 
 	case "filter_log":
 		src, _ := req["source"].(string)
-		q, _ := req["query"].(string)
-		rawL, _ := req["raw_lines"].(float64)
 		srcBase := filepath.Base(src)
 		if srcBase == "." || srcBase == "" {
 			srcBase = "stdin"
 		}
-		if rawL > 0 {
-			if q != "" {
-				r.InputPreview = fmt.Sprintf("Log %s (%d dòng) · Lọc: \"%s\"", srcBase, int(rawL), shortRunes(q, 42))
-			} else {
-				r.InputPreview = fmt.Sprintf("Log gốc %s (%d dòng, %d tok)", srcBase, int(rawL), r.RawTokens)
-			}
+		if qCnt > 0 {
+			r.InputPreview = fmt.Sprintf("[%dx %s] state: %d đoạn log (%s)", qCnt, qType, qCnt, srcBase)
 		} else {
-			r.InputPreview = firstNonEmptyStr(r.QuestionSummary, "Log dài trên Terminal")
+			r.InputPreview = firstNonEmptyStr(r.QuestionSummary, srcBase)
 		}
-
-		if cr, ok := resp["compression_result"].(map[string]any); ok {
-			keptL, _ := cr["kept_lines"].(float64)
-			prev, _ := cr["filtered_preview"].(string)
-			firstErr := ""
-			for _, ln := range strings.Split(prev, "\n") {
-				ln = strings.TrimSpace(ln)
-				if ln != "" && !strings.HasPrefix(ln, "[Tokgon") && !strings.HasPrefix(ln, "...") {
-					firstErr = shortRunes(ln, 56)
-					break
-				}
-			}
-			if firstErr != "" {
-				r.OutputPreview = fmt.Sprintf("Giữ %d dòng lỗi: %s", int(keptL), firstErr)
-				return
-			}
-		}
-		r.OutputPreview = firstNonEmptyStr(r.HumanSummary, r.AnswerSummary)
+		r.OutputPreview = firstNonEmptyStr(ansSummary, r.AnswerSummary, r.HumanSummary)
 
 	case "stop_gate":
-		var stateObj map[string]any
-		if sm, ok := req["sent_to_model"].(map[string]any); ok {
-			stateObj, _ = sm["state_obj"].(map[string]any)
-		}
+		edCnt := 0
+		verCnt := 0
 		if stateObj != nil {
-			uReq, _ := stateObj["user_request"].(string)
-			uReq = cleanPromptTags(uReq)
-			var fileNames []string
 			if ef, ok := stateObj["edited_code_files"].([]any); ok {
-				for i := 0; i < len(ef) && i < 3; i++ {
-					if s, ok := ef[i].(string); ok && s != "" {
-						fileNames = append(fileNames, filepath.Base(s))
-					}
-				}
+				edCnt = len(ef)
 			}
-			verCnt, _ := stateObj["verify_commands_run"].(float64)
-			filesDesc := r.QuestionSummary
-			if len(fileNames) > 0 {
-				filesDesc = fmt.Sprintf("Sửa %s · %d test", strings.Join(fileNames, ", "), int(verCnt))
-			}
-			if uReq != "" {
-				r.InputPreview = fmt.Sprintf("Đề bài: \"%s\" (%s)", shortRunes(uReq, 48), filesDesc)
-			} else {
-				r.InputPreview = filesDesc
-			}
-
-			aRep, _ := stateObj["assistant_reply"].(string)
-			verdict := strings.ToUpper(r.AnswerSummary)
-			if gv, ok := resp["gate_verdict"].(map[string]any); ok {
-				if vStr, ok := gv["verdict"].(string); ok && vStr != "" {
-					verdict = strings.ToUpper(vStr)
-				}
-				reason, _ := gv["reason"].(string)
-				if verdict == "INCOMPLETE" && reason != "" {
-					r.OutputPreview = "⚠ CHƯA ĐẠT: " + shortRunes(reason, 68)
-					return
-				}
-			}
-			if aRep != "" {
-				r.OutputPreview = fmt.Sprintf("✓ ĐẠT — KQ Agent: \"%s\"", shortRunes(aRep, 62))
-				return
+			if vc, ok := stateObj["verify_commands_run"].(float64); ok {
+				verCnt = int(vc)
 			}
 		}
-		r.InputPreview = r.QuestionSummary
-		r.OutputPreview = firstNonEmptyStr(r.HumanSummary, r.AnswerSummary)
+		if qCnt > 0 {
+			r.InputPreview = fmt.Sprintf("[%dx %s] state: user_request + assistant_reply (%d file, %d test)", qCnt, qType, edCnt, verCnt)
+		} else {
+			r.InputPreview = fmt.Sprintf("[3x noul] state: %s", r.QuestionSummary)
+		}
+		r.OutputPreview = firstNonEmptyStr(ansSummary, r.AnswerSummary, r.HumanSummary)
 
 	default:
-		stTxt, _ := req["state"].(string)
-		if qMap, ok := req["questions"].(map[string]any); ok {
-			for _, v := range qMap {
-				if qm, ok := v.(map[string]any); ok {
-					if ins, ok := qm["instructions"].(string); ok && ins != "" {
-						r.InputPreview = "Hỏi: " + shortRunes(ins, 65)
-						break
-					}
-				}
-			}
+		if qCnt > 0 && firstInstr != "" {
+			r.InputPreview = fmt.Sprintf("[%dx %s] \"%s\"", qCnt, qType, shortRunes(firstInstr, 52))
+		} else {
+			stTxt, _ := req["state"].(string)
+			r.InputPreview = firstNonEmptyStr(shortRunes(stTxt, 56), r.QuestionSummary)
 		}
-		if r.InputPreview == "" && stTxt != "" {
-			r.InputPreview = shortRunes(stTxt, 70)
-		}
-		if r.InputPreview == "" {
-			r.InputPreview = r.QuestionSummary
-		}
-		r.OutputPreview = firstNonEmptyStr(r.AnswerSummary, r.HumanSummary)
+		r.OutputPreview = firstNonEmptyStr(ansSummary, r.AnswerSummary, r.HumanSummary)
 	}
 }

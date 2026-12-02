@@ -207,6 +207,9 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 	var sentStateObj map[string]any
 	var sentQuestions map[string]decision.Question
 	var recvAnswers map[string]decision.Answer
+	var wireURL string
+	var wireStatus int
+	var wireReq, wireResp json.RawMessage
 
 	// Stage 3: Optional Clef Flash semantic re-scoring on top candidate chunks (up to 12 chunks, <10KB)
 	if eng != nil && len(chunks) > 4 {
@@ -272,6 +275,10 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 			cacheHitUsed = resp.CacheHit
 			neuronsUsed = resp.NeuronsUsed
 			recvAnswers = resp.Answers
+			wireURL = resp.WireURL
+			wireStatus = resp.WireStatus
+			wireReq = resp.WireRequest
+			wireResp = resp.WireResponse
 			for _, idx := range candIdx {
 				key := fmt.Sprintf("chunk_%d", chunks[idx].Index)
 				if ans, ok := resp.Answers[key]; ok {
@@ -342,6 +349,13 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 				"state_obj": sentStateObj,
 				"questions": sentQuestions,
 			}
+			if wireURL != "" {
+				reqMap["wire_url"] = wireURL
+				reqMap["wire_status"] = wireStatus
+			}
+			if len(wireReq) > 0 {
+				reqMap["wire_request"] = wireReq
+			}
 		} else {
 			reqMap["raw_preview"] = redact.CleanAndTruncate(cleanRaw, 2200)
 		}
@@ -364,6 +378,13 @@ func Compress(ctx context.Context, opts Options, eng *decision.Engine, st *store
 		}
 		if len(recvAnswers) > 0 {
 			respMap["model_answers"] = recvAnswers
+		}
+		if wireURL != "" {
+			respMap["wire_url"] = wireURL
+			respMap["wire_status"] = wireStatus
+		}
+		if len(wireResp) > 0 {
+			respMap["wire_response"] = wireResp
 		}
 		recordFilter(st, sessionID, source, res, modelUsed, inTokUsed, cacheHitUsed, toPrettyJSON(reqMap), toPrettyJSON(respMap))
 	}

@@ -153,9 +153,13 @@ func (c *CloudflareProvider) Decide(ctx context.Context, req Request) (Response,
 	}
 
 	out := Response{
-		Provider: "clef-flash",
-		Model:    cfModelPath,
-		Answers:  make(map[string]Answer),
+		Provider:     "clef-flash",
+		Model:        cfModelPath,
+		Answers:      make(map[string]Answer),
+		WireURL:      fmt.Sprintf("%s/accounts/%s/ai/run/%s", c.baseURL, creds.Mask(c.accountID), cfModelPath),
+		WireStatus:   httpResp.StatusCode,
+		WireRequest:  ScrubRawJSON(bodyBytes),
+		WireResponse: ScrubRawJSON(respBytes),
 	}
 	if shortModel != "clef-flash" {
 		out.Provider = shortModel

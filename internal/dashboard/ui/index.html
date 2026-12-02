@@ -27,7 +27,7 @@
     --danger: #ef4444;
     --danger-soft: rgba(239, 68, 68, 0.12);
     --sidebar-w: 252px;
-    --drawer-w: min(680px, 56vw);
+    --drawer-w: min(860px, 66vw);
     --radius-lg: 12px;
     --radius-md: 8px;
     --radius-sm: 6px;
@@ -537,8 +537,8 @@
                   <th data-i18n="thSession">Phiên</th>
                   <th data-i18n="thTask">Việc làm</th>
                   <th data-i18n="thRoute">Chạy qua</th>
-                  <th data-i18n="thInputCol">Đầu vào</th>
-                  <th data-i18n="thOutputCol">Kết quả trả về</th>
+                  <th data-i18n="thInputCol">Gửi lên Clef / Jev</th>
+                  <th data-i18n="thOutputCol">Nhận về từ Clef / Jev</th>
                   <th class="num" data-i18n="thLat">Tốc độ</th>
                 </tr>
               </thead>
@@ -885,7 +885,12 @@
               <div style="font-size:13px;color:var(--text-sec);" data-i18n="descPlayground">Gửi thử một ngữ cảnh và câu hỏi Yes/No trực tiếp lên tài khoản Clef / Jev đang bật (chạy tách biệt, không ghi vào nhật ký thật).</div>
               <textarea id="pgStateInp" rows="3" class="mono">{"edited_files":["internal/router/pool.go"],"verify_cmd":"go test ./...","exit_code":0,"failed_tests":0}</textarea>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <input id="pgQuestInp" type="text" style="flex:1;min-width:240px;" value="Did `verify_cmd` pass with 0 failed tests?" />
+                <input id="pgQuestInp" type="text" style="flex:1;min-width:220px;" value="Did `verify_cmd` pass with 0 failed tests?" />
+                <select id="pgTargetSel" class="btn-sm">
+                  <option value="auto" data-i18n="pgTgtAuto">Tự động (Pool)</option>
+                  <option value="cloudflare" data-i18n="pgTgtClef">Gửi thẳng Cloudflare Clef</option>
+                  <option value="jev" data-i18n="pgTgtJev">Gửi thẳng TypeSafe Jev</option>
+                </select>
                 <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-sec);cursor:pointer;">
                   <input type="checkbox" id="pgBypassChk" checked /> <span data-i18n="pgBypass">Bỏ qua bộ nhớ đệm</span>
                 </label>
@@ -1020,10 +1025,10 @@ const I18N = {
     thSession: 'Phiên',
     thTask: 'Việc làm',
     thRoute: 'Chạy qua',
-    thInputCol: 'Đầu vào',
-    thOutputCol: 'Kết quả trả về',
+    thInputCol: 'Gửi lên Clef / Jev',
+    thOutputCol: 'Nhận về từ Clef / Jev',
     thLat: 'Tốc độ',
-    emptyLogs: 'Chưa có lần gọi thật nào khớp bộ lọc. Bấm vào bất kỳ dòng nào khi xuất hiện để đọc toàn văn Đầu vào & Kết quả trả về.',
+    emptyLogs: 'Chưa có lần gọi thật nào khớp bộ lọc. Bấm vào bất kỳ dòng nào khi xuất hiện để xem gói JSON gửi lên Clef / Jev và kết quả trả về.',
 
     v3Title: 'Tài khoản & Hạn mức',
     v3Desc: 'Quản lý hạn mức Neurons miễn phí hàng ngày của Cloudflare Clef, tài khoản dự phòng TypeSafe Jev và quy tắc điều phối',
@@ -1142,10 +1147,21 @@ const I18N = {
     /* Drawer Strings (100% localized — zero hardcoded text) */
     dwCallTitle: 'Lần gọi #{id} · {task}',
     dwMemberTitle: 'Thành viên: {role}',
-    dwInputHdr: 'Đầu vào đưa lên xử lý',
-    dwOutputHdr: 'Kết quả trả về',
-    dwCopyIn: 'Chép đầu vào',
-    dwCopyOut: 'Chép kết quả',
+    dwTabParsed: 'Bóc tách câu hỏi & điểm chấm',
+    dwTabWire: 'JSON nguyên bản (Gửi đi ↔ Nhận về)',
+    dwInputHdr: '📤 Gửi lên Clef / Jev (HTTP Request)',
+    dwOutputHdr: '📥 Nhận về từ Clef / Jev (HTTP Response)',
+    dwCopyIn: 'Chép JSON gửi đi',
+    dwCopyOut: 'Chép JSON nhận về',
+    dwQuestionsLbl: 'questions — Câu hỏi gửi cho Model chấm ({n} câu)',
+    dwStateLbl: 'state — Ngữ cảnh đính kèm gửi cho Model đọc',
+    dwAnswersLbl: 'answers — Xác suất / Lựa chọn Model trả về ({n} mục · 0 output token)',
+    dwWireRespLbl: 'Gói JSON phản hồi từ máy chủ Clef / Jev',
+    dwActionHdr: '⚙ Tokgon xử lý tiếp từ điểm chấm trên',
+    dwLocalNoCloud: 'Lần xử lý này chạy bằng thuật toán nội bộ trên máy (không gửi gói tin lên Clef / Jev).',
+    pgTgtAuto: 'Tự động (Pool)',
+    pgTgtClef: 'Gửi thẳng Cloudflare Clef',
+    pgTgtJev: 'Gửi thẳng TypeSafe Jev',
     dwRawJson: 'Dữ liệu JSON kỹ thuật (mở khi cần đối chiếu)',
     dwSearchQuery: 'Từ khóa tìm kiếm',
     dwScanDir: 'Thư mục dự án',
@@ -1284,10 +1300,10 @@ const I18N = {
     thSession: 'Session',
     thTask: 'Task',
     thRoute: 'Routed Via',
-    thInputCol: 'Input',
-    thOutputCol: 'Output',
+    thInputCol: 'Sent to Clef / Jev',
+    thOutputCol: 'Returned by Clef / Jev',
     thLat: 'Latency',
-    emptyLogs: 'No matching router calls yet. Click any row once recorded to inspect full Input & Output.',
+    emptyLogs: 'No matching router calls yet. Click any row once recorded to inspect the exact payload sent to Clef / Jev and returned response.',
 
     v3Title: 'Accounts & Quotas',
     v3Desc: 'Manage daily free Cloudflare Clef Neurons, backup TypeSafe Jev keys, and routing rules',
@@ -1405,10 +1421,21 @@ const I18N = {
 
     dwCallTitle: 'Call #{id} · {task}',
     dwMemberTitle: 'Member: {role}',
-    dwInputHdr: 'Input Sent for Processing',
-    dwOutputHdr: 'Returned Output',
-    dwCopyIn: 'Copy Input',
-    dwCopyOut: 'Copy Output',
+    dwTabParsed: 'Questions, State & Scores',
+    dwTabWire: 'Raw HTTP JSON (Sent ↔ Received)',
+    dwInputHdr: '📤 Sent to Clef / Jev (HTTP Request)',
+    dwOutputHdr: '📥 Returned by Clef / Jev (HTTP Response)',
+    dwCopyIn: 'Copy Request JSON',
+    dwCopyOut: 'Copy Response JSON',
+    dwQuestionsLbl: 'questions — Questions Sent to Model ({n})',
+    dwStateLbl: 'state — Structured Context Sent to Model',
+    dwAnswersLbl: 'answers — Probabilities / Decisions Returned ({n} · 0 output tokens)',
+    dwWireRespLbl: 'Verbatim JSON Response from Clef / Jev',
+    dwActionHdr: '⚙ Downstream Action Applied by Tokgon',
+    dwLocalNoCloud: 'Handled locally on device without calling Clef / Jev.',
+    pgTgtAuto: 'Auto (Pool)',
+    pgTgtClef: 'Force Cloudflare Clef',
+    pgTgtJev: 'Force TypeSafe Jev',
     dwRawJson: 'Raw technical JSON (expand for debugging)',
     dwSearchQuery: 'Search Query',
     dwScanDir: 'Repository Root',
@@ -1547,10 +1574,10 @@ const I18N = {
     thSession: '会话',
     thTask: '任务',
     thRoute: '处理通道',
-    thInputCol: '输入内容',
-    thOutputCol: '返回结果',
+    thInputCol: '发送至 Clef / Jev',
+    thOutputCol: 'Clef / Jev 返回',
     thLat: '耗时',
-    emptyLogs: '暂无匹配的真实调用记录。点击任意记录即可在右侧抽屉查看完整输入与输出。',
+    emptyLogs: '暂无匹配的真实调用记录。点击任意记录即可查看发送给 Clef / Jev 的完整请求与返回响应。',
 
     v3Title: '账号与额度',
     v3Desc: '管理 Cloudflare Clef 每日免费 Neurons 额度、TypeSafe Jev 备用密钥与轮转策略',
@@ -1668,10 +1695,21 @@ const I18N = {
 
     dwCallTitle: '调用 #{id} · {task}',
     dwMemberTitle: '成员详情：{role}',
-    dwInputHdr: '发送处理的输入内容',
-    dwOutputHdr: '返回结果',
-    dwCopyIn: '复制输入',
-    dwCopyOut: '复制结果',
+    dwTabParsed: '问题、状态与评分解析',
+    dwTabWire: '原始 HTTP JSON (发送 ↔ 返回)',
+    dwInputHdr: '📤 发送至 Clef / Jev (HTTP Request)',
+    dwOutputHdr: '📥 Clef / Jev 返回结果 (HTTP Response)',
+    dwCopyIn: '复制请求 JSON',
+    dwCopyOut: '复制响应 JSON',
+    dwQuestionsLbl: 'questions — 发送给模型判定的问题 ({n})',
+    dwStateLbl: 'state — 随请求发送的上下文状态',
+    dwAnswersLbl: 'answers — 模型返回的概率 / 判定 ({n} · 0 输出 Token)',
+    dwWireRespLbl: 'Clef / Jev 返回的原始 JSON',
+    dwActionHdr: '⚙ Tokgon 后续执行动作',
+    dwLocalNoCloud: '本次调用由本地确定性规则处理，未发送至 Clef / Jev。',
+    pgTgtAuto: '自动轮转 (Pool)',
+    pgTgtClef: '直连 Cloudflare Clef',
+    pgTgtJev: '直连 TypeSafe Jev',
     dwRawJson: '原始技术 JSON（展开调试）',
     dwSearchQuery: '检索关键词',
     dwScanDir: '项目目录',
@@ -1871,6 +1909,8 @@ function localizePreviewStr(raw) {
     return s;
   }
   if (LANG === 'zh') {
+    s = s.replace(/^Không gọi Clef\/Jev \(lọc nội bộ trên máy\)$/, '未调用 Clef/Jev（本地确定性处理）');
+    s = s.replace(/đoạn log/g, '段日志');
     s = s.replace(/^Đề bài:\s*/, '指令: ');
     s = s.replace(/^Tìm:\s*/, '检索: ');
     s = s.replace(/^Nguồn:\s*/, '来源: ');
@@ -1885,6 +1925,8 @@ function localizePreviewStr(raw) {
     s = s.replace(/\bdòng\b/g, '行');
     return s;
   }
+  s = s.replace(/^Không gọi Clef\/Jev \(lọc nội bộ trên máy\)$/, 'Local Go (no Clef/Jev call)');
+  s = s.replace(/đoạn log/g, 'log chunks');
   s = s.replace(/^Đề bài:\s*/, 'Prompt: ');
   s = s.replace(/^Tìm:\s*/, 'Query: ');
   s = s.replace(/^Nguồn:\s*/, 'Source: ');
@@ -2264,6 +2306,91 @@ function humanAnswerKeyLabel(caller, key, reqObj) {
   return key;
 }
 
+let DRAWER_WIRE_TAB = 'parsed'; // 'parsed' | 'wire'
+
+function inferWireEndpoint(rec, reqObj, respObj) {
+  const explicitUrl = (respObj && respObj.wire_url) || (reqObj && reqObj.wire_url) || '';
+  const status = (respObj && respObj.wire_status) || (reqObj && reqObj.wire_status) || 200;
+  const prov = String(rec.provider || (respObj && respObj.routed_provider) || '').toLowerCase();
+  if (prov.startsWith('local')) {
+    return { isLocal: true, method: 'LOCAL', url: 'go://local-deterministic', status: 200 };
+  }
+  if (explicitUrl) {
+    return { isLocal: false, method: 'POST', url: explicitUrl, status };
+  }
+  const mPath = rec.model && rec.model.startsWith('@cf/')
+    ? rec.model
+    : '@cf/cloudflare/' + (rec.model || 'clef-flash');
+  if (prov.includes('jev')) {
+    return { isLocal: false, method: 'POST', url: 'https://api.typesafe.ai/v1/systemone', status };
+  }
+  const epTag = rec.endpoint_name ? `<${rec.endpoint_name}>` : '<account>';
+  return {
+    isLocal: false,
+    method: 'POST',
+    url: `https://api.cloudflare.com/client/v4/accounts/${epTag}/ai/run/${mPath}`,
+    status
+  };
+}
+
+function extractWirePayloads(rec, reqObj, respObj) {
+  const prov = String(rec.provider || (respObj && respObj.routed_provider) || '').toLowerCase();
+  const isJev = prov.includes('jev');
+  const shortModel = isJev
+    ? (rec.model && !rec.model.includes('clef') ? rec.model : 'jev-latest')
+    : String(rec.model || 'clef-flash').replace('@cf/cloudflare/', '');
+
+  const sm = (reqObj && reqObj.sent_to_model) || {};
+  const questionsMap = (reqObj && reqObj.wire_request && reqObj.wire_request.questions)
+    || sm.questions
+    || (reqObj && reqObj.questions)
+    || {};
+  const stateVal = (reqObj && reqObj.wire_request && reqObj.wire_request.state !== undefined)
+    ? reqObj.wire_request.state
+    : (sm.state_obj !== undefined ? sm.state_obj : (reqObj && reqObj.state_obj !== undefined ? reqObj.state_obj : (reqObj && reqObj.state !== undefined ? reqObj.state : null)));
+
+  const wireReqObj = (reqObj && reqObj.wire_request) ? reqObj.wire_request : {
+    model: shortModel,
+    state: stateVal,
+    questions: questionsMap
+  };
+
+  const answersMap = (respObj && respObj.model_answers) || {};
+  let wireRespObj = (respObj && respObj.wire_response) ? respObj.wire_response : null;
+  if (!wireRespObj) {
+    const wireAns = {};
+    Object.keys(answersMap).forEach(k => {
+      const a = answersMap[k] || {};
+      if (a.choice) {
+        wireAns[k] = { choice: a.choice, confidence: a.confidence || 0 };
+      } else if (typeof a.score === 'number' && a.score > 0) {
+        wireAns[k] = { score: a.score };
+      } else if (isJev) {
+        wireAns[k] = { type: 'noul', noul: a.prob || 0 };
+      } else {
+        wireAns[k] = { p_null: a.prob || 0 };
+      }
+    });
+    if (isJev) {
+      wireRespObj = {
+        answers: wireAns,
+        usage: { input_tokens: rec.input_tokens || 0 }
+      };
+    } else {
+      wireRespObj = {
+        result: {
+          answers: wireAns,
+          usage: { prompt_tokens: rec.input_tokens || 0 }
+        },
+        success: true,
+        errors: []
+      };
+    }
+  }
+
+  return { questionsMap, stateVal, answersMap, wireReqObj, wireRespObj, isJev };
+}
+
 function renderDrawerLogContent(rec) {
   const masked = isAnonMode();
   const rtInfo = formatRouteDisplay(rec);
@@ -2272,224 +2399,167 @@ function renderDrawerLogContent(rec) {
     : '';
   document.getElementById('drawerTitle').textContent = t('dwCallTitle', { id: rec.id, task: humanTaskName(rec.caller) });
   document.getElementById('drawerMeta').textContent =
-    `${fmtLocalTime(rec.created_at)} · ${rtInfo.full} · ${rec.cache_hit ? '0 ms' : rec.latency_ms + ' ms'}` +
-    (savPct ? ` · ${fmtNum(rec.raw_tokens)} → ${fmtNum(rec.kept_tokens)} tok (-${savPct}%)` : ` · ${fmtNum(rec.input_tokens || 0)} tok`);
+    `${fmtLocalTime(rec.created_at)} · ${rtInfo.full} · ${rec.cache_hit ? '0 ms (Cache)' : rec.latency_ms + ' ms'}` +
+    ` · Input: ${fmtNum(rec.input_tokens || 0)} tok · Output: 0 tok` +
+    (rec.neurons_used > 0 ? ` · ${rec.neurons_used.toFixed(2)} N` : '');
 
   let reqObj = null, respObj = null;
   try { if (rec.request_payload) reqObj = JSON.parse(rec.request_payload); } catch (_) {}
   try { if (rec.response_payload) respObj = JSON.parse(rec.response_payload); } catch (_) {}
-  const stateObj = reqObj && reqObj.sent_to_model && reqObj.sent_to_model.state_obj
-    ? reqObj.sent_to_model.state_obj
-    : (reqObj && reqObj.state_obj ? reqObj.state_obj : null);
 
-  let inputSectionsHTML = '';
-  let plainCopyIn = masked ? t('hiddenPrompt') : (rec.input_preview || rec.request_payload || '');
-  if (masked) {
-    inputSectionsHTML = `<div class="io-text" style="color:var(--text-muted);">${esc(t('hiddenPrompt'))}</div>`;
-  } else if (rec.caller === 'rank_context' && reqObj) {
-    const q = reqObj.query || (stateObj && stateObj.task_query) || '-';
-    const repo = reqObj.repo_root || '-';
-    const cands = reqObj.total_candidates || 0;
-    const cmd = reqObj.command || '';
-    const filesMap = stateObj && stateObj.files ? stateObj.files : null;
-    const fKeys = filesMap ? Object.keys(filesMap) : [];
-    plainCopyIn = `${q}\n${repo}`;
-    inputSectionsHTML = `
-      <div>
-        <div class="io-lbl">${esc(t('dwSearchQuery'))}</div>
-        <div style="font-size:14px;font-weight:650;color:var(--text-main);">"${esc(q)}"</div>
-      </div>
-      <div class="io-divider" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <div><span style="color:var(--text-muted);font-size:12px;">${esc(t('dwScanDir'))}:</span> <span class="mono" style="color:var(--text-sec);">${esc(repo)}</span></div>
-        ${cands > 0 ? `<span class="badge b-muted">${esc(t('dwScannedFiles', { n: cands }))}</span>` : ''}
-      </div>
-      ${cmd ? `<div class="io-divider"><div class="io-text" style="color:var(--text-sec);">$ ${esc(cmd)}</div></div>` : ''}
-      ${fKeys.length > 0 ? `
-        <div class="io-divider">
-          <div class="io-lbl">${esc(t('dwCandFiles', { n: fKeys.length }))}</div>
-          <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
-            ${fKeys.map(k => {
-              const f = filesMap[k] || {};
-              return `
-                <div style="padding-top:6px;border-top:1px dashed rgba(255,255,255,0.06);">
-                  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
-                    <b class="mono" style="color:var(--text-main);">${esc(f.path || k)}</b>
-                    <span class="mono" style="color:var(--text-muted);">${fmtNum(f.file_bytes || 0)} B</span>
-                  </div>
-                  ${f.sample_lines ? `<div class="io-text" style="color:var(--text-sec);font-size:11.5px;">${esc(f.sample_lines)}</div>` : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      ` : ''}
-    `;
-  } else if (rec.caller === 'filter_log' && reqObj) {
-    const src = reqObj.source || 'stdin';
-    const q = reqObj.query || '';
-    const rawL = reqObj.raw_lines || 0;
-    const rawPrev = reqObj.raw_preview || '';
-    const chunksMap = stateObj && stateObj.chunks ? stateObj.chunks : null;
-    const cKeys = chunksMap ? Object.keys(chunksMap) : [];
-    const chunksText = cKeys.map(k => `=== ${k} (${chunksMap[k].lines || ''}) ===\n${chunksMap[k].content || ''}`).join('\n\n');
-    plainCopyIn = rawPrev || chunksText || src;
-    inputSectionsHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <div><span style="color:var(--text-muted);font-size:12px;">${esc(t('dwLogSource'))}:</span> <b class="mono">${esc(src)}</b></div>
-        ${rawL > 0 ? `<span class="badge b-muted">${esc(t('dwLogLines', { n: rawL, tok: fmtNum(rec.raw_tokens || 0) }))}</span>` : ''}
-      </div>
-      ${q ? `<div class="io-divider"><span style="color:var(--text-muted);font-size:12px;">${esc(t('dwLogQuery'))}:</span> <b>"${esc(q)}"</b></div>` : ''}
-      ${(rawPrev || chunksText) ? `
-        <div class="io-divider">
-          <div class="io-lbl">${esc(t('dwRawLogBody'))}</div>
-          <div class="io-text">${esc(rawPrev || chunksText)}</div>
-        </div>
-      ` : ''}
-    `;
-  } else if (rec.caller === 'stop_gate' && stateObj) {
-    const uReq = stripPromptXmlClient(stateObj.user_request || '');
-    const edFiles = Array.isArray(stateObj.edited_code_files) ? stateObj.edited_code_files : [];
-    const verRuns = stateObj.verify_commands_run || 0;
-    const cmdRuns = stateObj.commands_run || 0;
-    const aRep = stateObj.assistant_reply || '';
-    const lastErr = stateObj.last_command_error || '';
-    plainCopyIn = uReq + '\n\n' + aRep;
-    inputSectionsHTML = `
-      <div>
-        <div class="io-lbl">${esc(t('dwUserPrompt'))}</div>
-        <div class="io-text">${esc(uReq || '-')}</div>
-      </div>
-      <div class="io-divider">
-        <div class="io-lbl">${esc(t('dwEditedAndTests', { f: edFiles.length, t: verRuns, c: cmdRuns }))}</div>
-        ${edFiles.length > 0 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${edFiles.map(f => `<span class="badge b-muted mono">${esc(f)}</span>`).join('')}</div>` : ''}
-        ${lastErr ? `<div style="margin-top:8px;color:#fca5a5;font-size:12px;">${esc(t('dwLastErr'))}: <span class="mono">${esc(lastErr)}</span></div>` : ''}
-      </div>
-      ${aRep ? `
-        <div class="io-divider">
-          <div class="io-lbl">${esc(t('dwAgentReply'))}</div>
-          <div class="io-text" style="color:var(--text-sec);">${esc(aRep)}</div>
-        </div>
-      ` : ''}
-    `;
-  } else {
-    const plainIn = localizePreviewStr(rec.input_preview || (reqObj && reqObj.state) || rec.question_summary || '-');
-    plainCopyIn = plainIn;
-    inputSectionsHTML = `<div class="io-text">${esc(plainIn)}</div>`;
-  }
+  const epMeta = inferWireEndpoint(rec, reqObj, respObj);
+  const { questionsMap, stateVal, answersMap, wireReqObj, wireRespObj, isJev } = extractWirePayloads(rec, reqObj, respObj);
 
-  let outputSectionsHTML = '';
-  let plainCopyOut = masked ? t('hiddenPrompt') : (rec.output_preview || rec.response_payload || '');
-  if (masked) {
-    if (rec.caller === 'stop_gate') {
-      const gv = (respObj && respObj.gate_verdict) || {};
-      const isPass = String(gv.verdict || rec.answer_summary || 'pass').toLowerCase() !== 'incomplete';
-      outputSectionsHTML += `<div style="font-weight:700;font-size:13.5px;color:${isPass ? 'var(--brand)' : 'var(--clef)'};">${esc(isPass ? t('gatePassBanner') : t('gateFailBanner'))}</div>`;
-    } else {
-      outputSectionsHTML += `<div class="io-text" style="color:var(--text-muted);">${esc(t('hiddenPrompt'))}</div>`;
-    }
-  } else if (rec.caller === 'rank_context') {
-    const fullText = respObj && respObj.filtered_output ? respObj.filtered_output : '';
-    const rankedFiles = respObj && respObj.ranking_result && Array.isArray(respObj.ranking_result.ranked_files)
-      ? respObj.ranking_result.ranked_files : [];
-    const listText = rankedFiles.length > 0
-      ? rankedFiles.map((f, idx) =>
-          `${idx + 1}. ${f.path} (score=${(f.score || 0).toFixed(1)}${f.semantic_prob ? `, prob=${(f.semantic_prob * 100).toFixed(0)}%` : ''}, ${fmtNum(f.file_bytes || 0)} B)`
-        ).join('\n')
-      : '';
-    plainCopyOut = fullText || listText || plainCopyOut;
-    if (fullText || listText) {
-      outputSectionsHTML += `
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <span class="io-lbl" style="margin:0;">${esc(t('dwSelectedFiles'))}</span>
-            ${rec.tokens_saved > 0 ? `<span class="badge b-brand">${esc(t('dwSavedBadge', { tok: fmtNum(rec.tokens_saved) }))}</span>` : ''}
-          </div>
-          <div class="io-text">${esc(fullText || listText)}</div>
-        </div>
-      `;
-    }
-  } else if (rec.caller === 'filter_log') {
-    const filtPrev = respObj && respObj.compression_result && respObj.compression_result.filtered_preview
-      ? respObj.compression_result.filtered_preview
-      : (respObj && respObj.filtered_output ? respObj.filtered_output : '');
-    plainCopyOut = filtPrev || plainCopyOut;
-    if (filtPrev) {
-      outputSectionsHTML += `
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <span class="io-lbl" style="margin:0;">${esc(t('dwFilteredLog'))}</span>
-            ${rec.tokens_saved > 0 ? `<span class="badge b-brand">${esc(t('dwSavedBadge', { tok: fmtNum(rec.tokens_saved) }))}</span>` : ''}
-          </div>
-          <div class="io-text">${esc(filtPrev)}</div>
-        </div>
-      `;
-    }
-  } else if (rec.caller === 'stop_gate') {
-    const gv = (respObj && respObj.gate_verdict) || {};
-    const isPass = String(gv.verdict || rec.answer_summary || 'pass').toLowerCase() !== 'incomplete';
-    outputSectionsHTML += `
-      <div>
-        <div style="font-weight:700;font-size:13.5px;color:${isPass ? 'var(--brand)' : 'var(--clef)'};">${esc(isPass ? t('gatePassBanner') : t('gateFailBanner'))}</div>
-        ${gv.reason ? `<div style="font-size:12.5px;color:var(--text-sec);margin-top:4px;">${esc(gv.reason)}</div>` : ''}
-      </div>
-    `;
-  }
+  const wireReqPretty = masked ? t('hiddenPrompt') : JSON.stringify(wireReqObj, null, 2);
+  const wireRespPretty = masked ? t('hiddenPrompt') : JSON.stringify(wireRespObj, null, 2);
+  const statePretty = masked
+    ? t('hiddenPrompt')
+    : (typeof stateVal === 'string' ? stateVal : JSON.stringify(stateVal, null, 2));
 
-  const answersMap = respObj && respObj.model_answers ? respObj.model_answers : null;
-  const aKeys = answersMap ? Object.keys(answersMap) : [];
-  if (aKeys.length > 0) {
-    outputSectionsHTML += `
-      <div class="${outputSectionsHTML ? 'io-divider' : ''}">
-        <div class="io-lbl">${esc(t('dwModelScores', { n: aKeys.length }))}</div>
-        <div style="display:flex;flex-direction:column;gap:9px;margin-top:6px;">
-          ${aKeys.map(k => {
-            const a = answersMap[k] || {};
-            const friendlyKey = humanAnswerKeyLabel(rec.caller, k, reqObj);
-            const isRisk = rec.caller === 'stop_gate';
-            let valText = '';
-            let barPct = 0;
-            if (a.choice) {
-              barPct = Math.round((a.confidence || 0) * 100);
-              valText = `${a.choice} (${barPct}%)`;
-            } else if (typeof a.score === 'number' && a.score > 0) {
-              barPct = Math.min(100, Math.round(a.score * 10));
-              valText = `${a.score.toFixed(2)}`;
-            } else {
-              barPct = Math.round((a.prob || 0) * 1000) / 10;
-              valText = `${barPct.toFixed(1)}%`;
-            }
-            const col = isRisk
-              ? (barPct >= 65 ? 'var(--danger)' : (barPct >= 35 ? 'var(--clef)' : 'var(--brand)'))
-              : (barPct >= 55 ? 'var(--brand)' : (barPct >= 25 ? 'var(--cache)' : '#52525b'));
+  const qKeys = Object.keys(questionsMap || {});
+  const aKeys = Object.keys(answersMap || {});
+
+  const urlBannerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:var(--radius-md);background:var(--bg-code);border:1px solid var(--border);">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+        <span class="badge ${epMeta.isLocal ? 'b-muted' : (isJev ? 'b-jev' : 'b-clef')}">${esc(epMeta.method)}</span>
+        <span class="mono" style="color:var(--text-main);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(epMeta.url)}">${esc(epMeta.url)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        ${rec.cache_hit ? `<span class="badge b-cache">${esc(t('legCache'))}</span>` : `<span class="badge b-brand">${epMeta.status} OK</span>`}
+        ${savPct ? `<span class="badge b-brand">-${savPct}% (${fmtNum(rec.tokens_saved)} tok)</span>` : ''}
+      </div>
+    </div>
+  `;
+
+  // Questions HTML (exact questions sent to Clef / Jev)
+  const questionsHTML = epMeta.isLocal
+    ? `<div style="color:var(--text-muted);font-size:12.5px;">${esc(t('dwLocalNoCloud'))}</div>`
+    : (qKeys.length > 0 ? `
+      <div>
+        <div class="io-lbl">${esc(t('dwQuestionsLbl', { n: qKeys.length }))}</div>
+        <div style="display:flex;flex-direction:column;gap:7px;margin-top:6px;">
+          ${qKeys.map(k => {
+            const q = questionsMap[k] || {};
+            const qTp = q.type || 'noul';
+            const qInstr = masked ? t('hiddenPrompt') : (q.instructions || JSON.stringify(q));
             return `
-              <div>
-                <div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;margin-bottom:4px;">
-                  <span style="color:var(--text-main);">${esc(friendlyKey)}</span>
-                  <b class="mono" style="color:${col};">${esc(valText)}</b>
+              <div style="padding:8px 10px;border-radius:6px;background:rgba(255,255,255,0.025);border:1px solid var(--border);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px;">
+                  <b class="mono" style="color:var(--text-main);font-size:12px;">${esc(k)}</b>
+                  <span class="badge b-muted mono">${esc(qTp)}</span>
                 </div>
-                <div class="bar-track" style="height:5px;"><div class="bar-fill" style="width:${Math.max(2, barPct)}%;background:${col};"></div></div>
+                <div class="mono" style="font-size:11.5px;color:var(--text-sec);line-height:1.45;">${esc(qInstr)}</div>
               </div>
             `;
           }).join('')}
         </div>
       </div>
-    `;
-  } else if (!outputSectionsHTML) {
-    outputSectionsHTML = `<div class="io-text">${esc(localizePreviewStr(rec.output_preview || rec.human_summary || rec.answer_summary || 'OK'))}</div>`;
+    ` : `<div class="io-text">${esc(masked ? t('hiddenPrompt') : (rec.question_summary || '-'))}</div>`);
+
+  // State HTML (exact state payload sent to Clef / Jev)
+  const stateHTML = !epMeta.isLocal && stateVal !== null && stateVal !== undefined ? `
+    <div class="io-divider">
+      <div class="io-lbl">${esc(t('dwStateLbl'))}</div>
+      <div class="io-text" style="max-height:240px;overflow-y:auto;padding:8px 10px;border-radius:6px;background:#07080a;border:1px solid var(--border);font-size:11.5px;">${esc(statePretty)}</div>
+    </div>
+  ` : '';
+
+  // Answers HTML (exact probabilities / choices returned from Clef / Jev + raw per-key value)
+  const answersHTML = aKeys.length > 0 ? `
+    <div>
+      <div class="io-lbl">${esc(t('dwAnswersLbl', { n: aKeys.length }))}</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">
+        ${aKeys.map(k => {
+          const a = answersMap[k] || {};
+          const friendlyKey = humanAnswerKeyLabel(rec.caller, k, reqObj);
+          const showSubKey = friendlyKey !== k;
+          const isRisk = rec.caller === 'stop_gate';
+          let valText = '';
+          let rawPiece = '';
+          let barPct = 0;
+          if (a.choice) {
+            barPct = Math.round((a.confidence || 0) * 100);
+            valText = `${a.choice} (${barPct}%)`;
+            rawPiece = JSON.stringify({ choice: a.choice, confidence: a.confidence || 0 });
+          } else if (typeof a.score === 'number' && a.score > 0) {
+            barPct = Math.min(100, Math.round(a.score * 10));
+            valText = `${a.score.toFixed(2)}`;
+            rawPiece = JSON.stringify({ score: a.score });
+          } else {
+            const p = Number(a.prob || 0);
+            barPct = Math.round(p * 1000) / 10;
+            valText = `${barPct.toFixed(1)}%`;
+            rawPiece = isJev ? `{"noul": ${p.toFixed(4)}}` : `{"p_null": ${p.toFixed(4)}}`;
+          }
+          const col = isRisk
+            ? (barPct >= 65 ? 'var(--danger)' : (barPct >= 35 ? 'var(--clef)' : 'var(--brand)'))
+            : (barPct >= 55 ? 'var(--brand)' : (barPct >= 25 ? 'var(--cache)' : '#71717a'));
+          return `
+            <div style="padding:8px 10px;border-radius:6px;background:rgba(255,255,255,0.025);border:1px solid var(--border);">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;margin-bottom:4px;flex-wrap:wrap;">
+                <div>
+                  <b class="mono" style="color:var(--text-main);">${esc(k)}</b>
+                  ${showSubKey ? `<span style="color:var(--text-sec);font-size:12px;margin-left:6px;">— ${esc(friendlyKey)}</span>` : ''}
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="mono" style="font-size:11px;color:var(--text-muted);">${esc(rawPiece)}</span>
+                  <b class="mono" style="color:${col};font-size:13px;">${esc(valText)}</b>
+                </div>
+              </div>
+              <div class="bar-track" style="height:5px;"><div class="bar-fill" style="width:${Math.max(2, barPct)}%;background:${col};"></div></div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+    <div class="io-divider">
+      <div class="io-lbl">${esc(t('dwWireRespLbl'))}</div>
+      <div class="io-text" style="max-height:190px;overflow-y:auto;padding:8px 10px;border-radius:6px;background:#07080a;border:1px solid var(--border);font-size:11.5px;color:var(--text-sec);">${esc(wireRespPretty)}</div>
+    </div>
+  ` : `<div class="io-text">${esc(wireRespPretty)}</div>`;
+
+  // Downstream action applied by Tokgon after receiving Clef / Jev's decision
+  let actionHTML = '';
+  if (!masked) {
+    if (rec.caller === 'stop_gate') {
+      const gv = (respObj && respObj.gate_verdict) || {};
+      const isPass = String(gv.verdict || rec.answer_summary || 'pass').toLowerCase() !== 'incomplete';
+      actionHTML = `
+        <div>
+          <div class="io-lbl">${esc(t('dwActionHdr'))}</div>
+          <div class="io-surface" style="padding:10px 14px;">
+            <div style="font-weight:700;color:${isPass ? 'var(--brand)' : 'var(--clef)'};">${esc(isPass ? t('gatePassBanner') : t('gateFailBanner'))}</div>
+            ${gv.reason ? `<div style="font-size:12px;color:var(--text-sec);margin-top:3px;">${esc(gv.reason)}</div>` : ''}
+          </div>
+        </div>
+      `;
+    } else if (rec.caller === 'rank_context' && respObj && respObj.ranking_result && Array.isArray(respObj.ranking_result.ranked_files)) {
+      const rf = respObj.ranking_result.ranked_files;
+      const listTxt = rf.map((f, i) => `${i + 1}. ${f.path} (score=${(f.score || 0).toFixed(1)}, prob=${((f.semantic_prob || 0) * 100).toFixed(0)}%)`).join('\n');
+      actionHTML = `
+        <div>
+          <div class="io-lbl">${esc(t('dwActionHdr'))} — ${esc(t('dwSelectedFiles'))}</div>
+          <div class="io-surface" style="padding:10px 14px;"><div class="io-text" style="max-height:150px;overflow-y:auto;font-size:11.5px;">${esc(listTxt)}</div></div>
+        </div>
+      `;
+    } else if (rec.caller === 'filter_log' && respObj && respObj.compression_result && respObj.compression_result.filtered_preview) {
+      actionHTML = `
+        <div>
+          <div class="io-lbl">${esc(t('dwActionHdr'))} — ${esc(t('dwFilteredLog'))}</div>
+          <div class="io-surface" style="padding:10px 14px;"><div class="io-text" style="max-height:150px;overflow-y:auto;font-size:11.5px;">${esc(respObj.compression_result.filtered_preview)}</div></div>
+        </div>
+      `;
+    }
   }
 
-  const rawCombined = masked ? t('hiddenPrompt') : JSON.stringify({
-    request: reqObj || rec.request_payload || null,
-    response: respObj || rec.response_payload || null
-  }, null, 2);
-
-  document.getElementById('drawerBody').innerHTML = `
+  const parsedViewHTML = `
     <div>
       <div class="io-hdr">
         <b style="font-size:13px;color:var(--text-main);">${esc(t('dwInputHdr'))}</b>
         <button type="button" id="dwCopyInBtn" class="btn-sm btn-ghost">${esc(t('dwCopyIn'))}</button>
       </div>
-      <div class="io-surface">${inputSectionsHTML}</div>
+      <div class="io-surface">${questionsHTML}${stateHTML}</div>
     </div>
 
     <div>
@@ -2497,19 +2567,50 @@ function renderDrawerLogContent(rec) {
         <b style="font-size:13px;color:var(--brand);">${esc(t('dwOutputHdr'))}</b>
         <button type="button" id="dwCopyOutBtn" class="btn-sm btn-ghost">${esc(t('dwCopyOut'))}</button>
       </div>
-      <div class="io-surface">${outputSectionsHTML}</div>
+      <div class="io-surface">${answersHTML}</div>
     </div>
 
-    <details class="raw-details">
-      <summary>${esc(t('dwRawJson'))}</summary>
-      <div class="io-surface" style="margin-top:6px;">
-        <div class="io-text" style="font-size:11.5px;color:var(--text-sec);">${esc(rawCombined)}</div>
-      </div>
-    </details>
+    ${actionHTML}
   `;
 
-  document.getElementById('dwCopyInBtn').onclick = function() { copyRawText(plainCopyIn, this); };
-  document.getElementById('dwCopyOutBtn').onclick = function() { copyRawText(plainCopyOut, this); };
+  const wireSideBySideHTML = `
+    <div class="grid-2" style="align-items:start;">
+      <div>
+        <div class="io-hdr">
+          <b style="font-size:12.5px;color:var(--text-main);">${esc(t('dwInputHdr'))}</b>
+          <button type="button" id="dwCopyInBtn" class="btn-sm btn-ghost">${esc(t('dwCopyIn'))}</button>
+        </div>
+        <div class="io-surface" style="padding:12px;"><div class="io-text" style="font-size:11.5px;max-height:62vh;overflow-y:auto;">${esc(wireReqPretty)}</div></div>
+      </div>
+      <div>
+        <div class="io-hdr">
+          <b style="font-size:12.5px;color:var(--brand);">${esc(t('dwOutputHdr'))}</b>
+          <button type="button" id="dwCopyOutBtn" class="btn-sm btn-ghost">${esc(t('dwCopyOut'))}</button>
+        </div>
+        <div class="io-surface" style="padding:12px;"><div class="io-text" style="font-size:11.5px;max-height:62vh;overflow-y:auto;">${esc(wireRespPretty)}</div></div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('drawerBody').innerHTML = `
+    ${urlBannerHTML}
+    <div>
+      <div class="segmented" id="dwWireModeSeg">
+        <button type="button" class="seg-btn ${DRAWER_WIRE_TAB === 'parsed' ? 'active' : ''}" data-dwmode="parsed">${esc(t('dwTabParsed'))}</button>
+        <button type="button" class="seg-btn ${DRAWER_WIRE_TAB === 'wire' ? 'active' : ''}" data-dwmode="wire">${esc(t('dwTabWire'))}</button>
+      </div>
+    </div>
+    ${DRAWER_WIRE_TAB === 'wire' ? wireSideBySideHTML : parsedViewHTML}
+  `;
+
+  document.getElementById('dwWireModeSeg').onclick = e => {
+    const b = e.target.closest('[data-dwmode]');
+    if (!b) return;
+    DRAWER_WIRE_TAB = b.getAttribute('data-dwmode');
+    renderDrawerLogContent(rec);
+  };
+  document.getElementById('dwCopyInBtn').onclick = function() { copyRawText(wireReqPretty, this); };
+  document.getElementById('dwCopyOutBtn').onclick = function() { copyRawText(wireRespPretty, this); };
 }
 
 function openMemberDrawer(idx) {
@@ -3493,7 +3594,8 @@ document.getElementById('pgRunBtn').addEventListener('click', async () => {
       body: JSON.stringify({
         state: document.getElementById('pgStateInp').value,
         question: document.getElementById('pgQuestInp').value,
-        bypass_cache: document.getElementById('pgBypassChk').checked
+        bypass_cache: document.getElementById('pgBypassChk').checked,
+        target_provider: document.getElementById('pgTargetSel').value
       })
     });
     const d = await res.json();
@@ -3503,10 +3605,29 @@ document.getElementById('pgRunBtn').addEventListener('click', async () => {
       const rp = d.response || {};
       const rt = formatRouteDisplay({ cache_hit: rp.cache_hit, provider: rp.provider });
       const prob = rp.answers && rp.answers.result ? (rp.answers.result.prob * 100).toFixed(1) + '%' : '-';
+      const wireReqTxt = rp.wire_request ? JSON.stringify(rp.wire_request, null, 2) : JSON.stringify({
+        model: rp.model || '-',
+        state: document.getElementById('pgStateInp').value,
+        questions: { result: { type: 'noul', instructions: document.getElementById('pgQuestInp').value } }
+      }, null, 2);
+      const wireRespTxt = rp.wire_response ? JSON.stringify(rp.wire_response, null, 2) : JSON.stringify(rp, null, 2);
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <span class="badge ${rt.cls}">${esc(rt.full)}</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge ${rt.cls}">${esc(rt.full)}</span>
+            ${rp.wire_url ? `<span class="mono" style="font-size:11.5px;color:var(--text-muted);">POST ${esc(rp.wire_url)}</span>` : ''}
+          </div>
           <span class="mono" style="color:var(--text-sec);">${esc(t('pgYesProb'))}: <b style="color:var(--brand);font-size:15px;">${esc(prob)}</b> · ${rp.cache_hit ? '0 ms' : rp.latency_ms + ' ms'} · ${rp.input_tokens || 0} tok</span>
+        </div>
+        <div class="grid-2 io-divider">
+          <div>
+            <div class="io-lbl">${esc(t('dwInputHdr'))}</div>
+            <div class="io-text" style="padding:8px 10px;border-radius:6px;background:#07080a;border:1px solid var(--border);font-size:11.5px;max-height:220px;overflow-y:auto;">${esc(wireReqTxt)}</div>
+          </div>
+          <div>
+            <div class="io-lbl" style="color:var(--brand);">${esc(t('dwOutputHdr'))}</div>
+            <div class="io-text" style="padding:8px 10px;border-radius:6px;background:#07080a;border:1px solid var(--border);font-size:11.5px;max-height:220px;overflow-y:auto;">${esc(wireRespTxt)}</div>
+          </div>
         </div>
       `;
     }

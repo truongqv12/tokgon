@@ -488,10 +488,11 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 			return
 		}
 		var body struct {
-			State       string   `json:"state"`
-			Question    string   `json:"question"`
-			Options     []string `json:"options"`
-			BypassCache bool     `json:"bypass_cache"`
+			State          string   `json:"state"`
+			Question       string   `json:"question"`
+			Options        []string `json:"options"`
+			BypassCache    bool     `json:"bypass_cache"`
+			TargetProvider string   `json:"target_provider"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			writeJSON(w, map[string]any{"ok": false, "error": err.Error()})
@@ -503,6 +504,10 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 		}
 
 		cfg, _ := config.Load()
+		tp := strings.ToLower(strings.TrimSpace(body.TargetProvider))
+		if tp == "cloudflare" || tp == "jev" {
+			cfg.Provider = tp
+		}
 		prov, err := decision.ResolveProvider(cfg, st)
 		if err != nil {
 			writeJSON(w, map[string]any{"ok": false, "error": "no Clef/Jev provider configured in pool"})

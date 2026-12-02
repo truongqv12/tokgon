@@ -61,13 +61,32 @@ type Request struct {
 }
 
 type Response struct {
-	Provider    string            `json:"provider"`
-	Model       string            `json:"model"`
-	Answers     map[string]Answer `json:"answers"`
-	InputTokens int               `json:"input_tokens"`
-	NeuronsUsed float64           `json:"neurons_used"`
-	LatencyMs   int64             `json:"latency_ms"`
-	CacheHit    bool              `json:"cache_hit"`
+	Provider     string            `json:"provider"`
+	Model        string            `json:"model"`
+	Answers      map[string]Answer `json:"answers"`
+	InputTokens  int               `json:"input_tokens"`
+	NeuronsUsed  float64           `json:"neurons_used"`
+	LatencyMs    int64             `json:"latency_ms"`
+	CacheHit     bool              `json:"cache_hit"`
+	WireURL      string            `json:"wire_url,omitempty"`
+	WireStatus   int               `json:"wire_status,omitempty"`
+	WireRequest  json.RawMessage   `json:"wire_request,omitempty"`
+	WireResponse json.RawMessage   `json:"wire_response,omitempty"`
+}
+
+func ScrubRawJSON(raw []byte) json.RawMessage {
+	if len(raw) == 0 {
+		return nil
+	}
+	clean := redact.Scrub(string(raw))
+	var v any
+	if json.Unmarshal([]byte(clean), &v) == nil {
+		if pretty, err := json.Marshal(v); err == nil {
+			return json.RawMessage(pretty)
+		}
+	}
+	b, _ := json.Marshal(clean)
+	return json.RawMessage(b)
 }
 
 // Provider is the clean interface shared by Cloudflare Clef, TypeSafe Jev, and PoolProvider.
@@ -155,6 +174,15 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 				cached.LatencyMs = 0
 				cached.NeuronsUsed = 0
 				if !req.SuppressCacheLog && !req.SuppressLog && !req.IsSynthetic {
+					reqCachedJSON := marshalPrettyPayload(map[string]any{
+						"workflow":     caller,
+						"model":        model,
+						"state":        cleanState,
+						"state_obj":    req.StateObj,
+						"questions":    req.Questions,
+						"wire_url":     cached.WireURL,
+						"wire_request": cached.WireRequest,
+					})
 					respPayloadJSON := marshalPrettyPayload(map[string]any{
 						"routed_provider": cached.Provider,
 						"model":           cached.Model,
@@ -162,6 +190,9 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 						"latency_ms":      0,
 						"output_tokens":   0,
 						"model_answers":   cached.Answers,
+						"wire_url":        cached.WireURL,
+						"wire_status":     cached.WireStatus,
+						"wire_response":   cached.WireResponse,
 					})
 					e.st.RecordDecisionLog(store.DecisionLogRecord{
 						SessionID:       req.SessionID,
@@ -178,7 +209,7 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 						LatencyMs:       0,
 						CacheHit:        true,
 						Status:          "ok",
-						RequestPayload:  reqPayloadJSON,
+						RequestPayload:  reqCachedJSON,
 						ResponsePayload: respPayloadJSON,
 						IsSynthetic:     req.IsSynthetic,
 					})
@@ -235,6 +266,16 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 			_ = e.st.AddNeuronUsage(resp.InputTokens, resp.NeuronsUsed)
 		}
 		if !req.SuppressLog && !req.IsSynthetic {
+			reqLiveJSON := marshalPrettyPayload(map[string]any{
+				"workflow":     caller,
+				"model":        resp.Model,
+				"state":        cleanState,
+				"state_obj":    req.StateObj,
+				"questions":    req.Questions,
+				"wire_url":     resp.WireURL,
+				"wire_status":  resp.WireStatus,
+				"wire_request": resp.WireRequest,
+			})
 			respPayloadJSON := marshalPrettyPayload(map[string]any{
 				"routed_provider":   resp.Provider,
 				"model":             resp.Model,
@@ -244,6 +285,9 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 				"output_tokens":     0,
 				"neurons_used":      resp.NeuronsUsed,
 				"model_answers":     resp.Answers,
+				"wire_url":          resp.WireURL,
+				"wire_status":       resp.WireStatus,
+				"wire_response":     resp.WireResponse,
 			})
 			e.st.RecordDecisionLog(store.DecisionLogRecord{
 				SessionID:       req.SessionID,
@@ -260,7 +304,7 @@ func (e *Engine) Decide(ctx context.Context, req Request) (Response, error) {
 				LatencyMs:       resp.LatencyMs,
 				CacheHit:        false,
 				Status:          "ok",
-				RequestPayload:  reqPayloadJSON,
+				RequestPayload:  reqLiveJSON,
 				ResponsePayload: respPayloadJSON,
 				IsSynthetic:     req.IsSynthetic,
 			})

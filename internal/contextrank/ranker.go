@@ -115,6 +115,9 @@ func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine
 	var sentStateObj map[string]any
 	var sentQuestions map[string]decision.Question
 	var recvAnswers map[string]decision.Answer
+	var wireURL string
+	var wireStatus int
+	var wireReq, wireResp json.RawMessage
 
 	// Semantic batch rerank with Clef Flash / Jev on top 12 candidates (<10KB redacted summary)
 	if eng != nil && len(pool) > 2 {
@@ -168,6 +171,10 @@ func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine
 			cacheHitUsed = resp.CacheHit
 			neuronsUsed = resp.NeuronsUsed
 			recvAnswers = resp.Answers
+			wireURL = resp.WireURL
+			wireStatus = resp.WireStatus
+			wireReq = resp.WireRequest
+			wireResp = resp.WireResponse
 			for i := 0; i < rerankN; i++ {
 				key := fmt.Sprintf("f_%d", i)
 				if ans, ok := resp.Answers[key]; ok {
@@ -248,6 +255,13 @@ func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine
 				"state_obj": sentStateObj,
 				"questions": sentQuestions,
 			}
+			if wireURL != "" {
+				reqMap["wire_url"] = wireURL
+				reqMap["wire_status"] = wireStatus
+			}
+			if len(wireReq) > 0 {
+				reqMap["wire_request"] = wireReq
+			}
 		}
 		respMap := map[string]any{
 			"routed_provider":   providerUsed,
@@ -268,6 +282,13 @@ func RankWithOptions(ctx context.Context, opts RankOptions, eng *decision.Engine
 		}
 		if len(recvAnswers) > 0 {
 			respMap["model_answers"] = recvAnswers
+		}
+		if wireURL != "" {
+			respMap["wire_url"] = wireURL
+			respMap["wire_status"] = wireStatus
+		}
+		if len(wireResp) > 0 {
+			respMap["wire_response"] = wireResp
 		}
 		reqBytes, _ := json.MarshalIndent(reqMap, "", "  ")
 		respBytes, _ := json.MarshalIndent(respMap, "", "  ")

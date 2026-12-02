@@ -189,9 +189,12 @@ func EvaluateEvidence(ctx context.Context, cfg config.Settings, eng *decision.En
 					human = fmt.Sprintf("INCOMPLETE (risk %.0f%%)", combinedIncomplete*100)
 				}
 				reqBytes, _ := json.MarshalIndent(map[string]any{
-					"workflow":  "stop_gate",
-					"agent":     ev.Agent,
-					"repo_path": ev.RepoPath,
+					"workflow":     "stop_gate",
+					"agent":        ev.Agent,
+					"repo_path":    ev.RepoPath,
+					"wire_url":     resp.WireURL,
+					"wire_status":  resp.WireStatus,
+					"wire_request": resp.WireRequest,
 					"sent_to_model": map[string]any{
 						"state_obj": stateObj,
 						"questions": gateQuestions,
@@ -204,6 +207,9 @@ func EvaluateEvidence(ctx context.Context, cfg config.Settings, eng *decision.En
 					"input_tokens_sent": resp.InputTokens,
 					"output_tokens":     0,
 					"neurons_used":      resp.NeuronsUsed,
+					"wire_url":          resp.WireURL,
+					"wire_status":       resp.WireStatus,
+					"wire_response":     resp.WireResponse,
 					"model_answers":     resp.Answers,
 					"gate_verdict": map[string]any{
 						"verdict":                  verdict,
