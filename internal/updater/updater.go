@@ -230,8 +230,15 @@ func AtomicReplaceBinary(targetExe string, binBytes []byte) error {
 		return err
 	}
 	if runtime.GOOS == "windows" {
+		if matches, err := filepath.Glob(targetExe + ".old*"); err == nil {
+			for _, m := range matches {
+				_ = os.Remove(m)
+			}
+		}
 		oldPath := targetExe + ".old"
-		_ = os.Remove(oldPath)
+		if _, err := os.Stat(oldPath); err == nil {
+			oldPath = fmt.Sprintf("%s.old.%d", targetExe, time.Now().UnixNano())
+		}
 		if _, err := os.Stat(targetExe); err == nil {
 			if err := os.Rename(targetExe, oldPath); err != nil {
 				_ = os.Remove(newPath)
