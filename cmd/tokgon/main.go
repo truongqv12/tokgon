@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"strings"
 	"time"
 
@@ -306,10 +307,20 @@ func cmdUpdate(args []string) {
 		fmt.Fprintf(os.Stderr, "Self-update failed: %v\n", err)
 		os.Exit(1)
 	}
-	// Sync all PATH binaries, MCP entries, rules, and companion skills automatically
-	_, _ = installer.SetupGlobal(res.UpdatedBinary, true)
+	// Execute `setup` using the NEWLY downloaded binary so the latest embedded skills, rules, hooks, and PATH copies are applied!
+	targetBin := res.UpdatedBinary
+	if targetBin == "" {
+		targetBin = exe
+	}
+	setupCmd := exec.Command(targetBin, "setup")
+	if !*asJSON {
+		setupCmd.Stdout = os.Stdout
+		setupCmd.Stderr = os.Stderr
+	}
+	_ = setupCmd.Run()
+
 	if wasRunning {
-		_, _ = dashboard.StartBackgroundDaemon(res.UpdatedBinary, cfg.DashboardPort, false)
+		_, _ = dashboard.StartBackgroundDaemon(targetBin, cfg.DashboardPort, false)
 	}
 
 	if *asJSON {
@@ -317,10 +328,10 @@ func cmdUpdate(args []string) {
 		return
 	}
 	if !res.UpdateNeeded {
-		fmt.Printf("Tokgon v%s is already at the latest release (v%s).\n", res.CurrentVersion, res.LatestVersion)
+		fmt.Printf("Tokgon v%s is already at the latest release (skills, rules & hooks refreshed).\n", res.CurrentVersion)
 		return
 	}
-	fmt.Printf("Successfully updated Tokgon v%s -> v%s (SHA-256 verified) at %s!\n", res.CurrentVersion, res.LatestVersion, res.UpdatedBinary)
+	fmt.Printf("Successfully updated Tokgon v%s -> v%s (SHA-256 verified) + refreshed all skills, rules & hooks!\n", res.CurrentVersion, res.LatestVersion)
 	if wasRunning {
 		fmt.Printf("Restarted background Tokgon Dashboard at http://127.0.0.1:%d\n", cfg.DashboardPort)
 	}

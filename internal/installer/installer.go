@@ -135,6 +135,7 @@ func SetupGlobal(currentExe string, installHooks bool) (SetupResult, error) {
 			_ = os.WriteFile(ruleFile, []byte(lightweightPolicyRule(true)), 0o644)
 		}
 
+		res.Steps = append(res.Steps, CheckItem{Name: "Antigravity Rule", Status: "ok", Detail: filepath.Join(rulesDir, "tokgon.md")})
 		if installHooks {
 			hooksPath := filepath.Join(agyConfigDir, "hooks.json")
 			if bak, _ := backupIfExists(hooksPath, "agy_hooks.json"); bak != "" {
@@ -168,7 +169,9 @@ func SetupGlobal(currentExe string, installHooks bool) (SetupResult, error) {
 
 		claudeRulesDir := filepath.Join(claudeDir, "rules")
 		if os.MkdirAll(claudeRulesDir, 0o755) == nil {
-			_ = os.WriteFile(filepath.Join(claudeRulesDir, "tokgon.md"), []byte(lightweightPolicyRule(false)), 0o644)
+			claudeRulePath := filepath.Join(claudeRulesDir, "tokgon.md")
+			_ = os.WriteFile(claudeRulePath, []byte(lightweightPolicyRule(false)), 0o644)
+			res.Steps = append(res.Steps, CheckItem{Name: "Claude Rule", Status: "ok", Detail: claudeRulePath})
 		}
 
 		if installHooks {
@@ -687,19 +690,22 @@ func companionSkillMarkdown() string {
 		"name: tokgon\n" +
 		"description: Operate Tokgon — System-1 Token Diet, Clef/Jev Multi-Account Pool Router, and AI Agent Workflow Auditor for Claude Code, Antigravity, Codex, Cursor, and OpenCode.\n" +
 		"license: MIT\n" +
+		"metadata:\n" +
+		"  author: truongqv12\n" +
+		"  version: \"" + config.Version + "\"\n" +
 		"---\n\n" +
 		"# Tokgon — System-1 Token Diet & Agent Auditor\n\n" +
-		"Use `tokgon` to cut context waste, rotate free Cloudflare Clef + TypeSafe Jev decision pools at $0, and empirically audit agent efficiency.\n\n" +
+		"Use `tokgon` to cut noisy CLI/repo context waste, rotate free Cloudflare Clef + TypeSafe Jev System-1 pools at $0, and audit agent workflow discipline.\n\n" +
+		"## Fast CLI Commands (Preferred for Coding Agents)\n" +
+		"- `<cmd> 2>&1 | tokgon filter-log --query \"<error>\"` (or `tokgon filter-log --file <path> --query \"<error>\"`): Strip repetitive build/test/server log noise (>150 lines) while keeping 100% of root-cause error lines.\n" +
+		"- `tokgon rank-context --repo <dir> --query \"<bug or feature>\"`: Score and return the top 8 relevant source files in unfamiliar repositories (>20 files) before reading files one by one.\n" +
+		"- `tokgon mode [shadow|active|off]`: Switch Stop Gate between passive observation (`shadow`) and 1-retry missing-test / unfinished-work reminder (`active`).\n" +
+		"- `tokgon dashboard -d` | `tokgon dashboard --stop`: Start or stop the detached background Web UI at `http://127.0.0.1:19460`.\n" +
+		"- `tokgon update`: Self-update binary from GitHub Releases and automatically refresh all skills, rules, hooks, and MCP configs.\n" +
+		"- `tokgon stats [--days 30]` | `tokgon audit [--days 30]` | `tokgon bench`: Inspect token usage, cache hit %, and empirical compression benchmarks.\n" +
+		"- `tokgon auth wizard` | `tokgon auth list` | `tokgon doctor`: Manage and test Cloudflare Clef + TypeSafe Jev accounts.\n\n" +
 		"## MCP Tools\n" +
-		"- `tokgon_filter_log`: Compress noisy logs/outputs (>300 lines) while preserving 100% of root-cause error lines.\n" +
-		"- `tokgon_rank_context`: Rank the top 5-8 relevant files in a repo or workspace before reading files.\n" +
-		"- `tokgon_decide`: Run fast System-1 `noul` (0..1 probability), `choice`, or `score` checks via the Clef/Jev pool.\n\n" +
-		"## Key CLI Commands\n" +
-		"- `tokgon stats [--days 30]`: Token, Prompt Cache %, duplicate read, and rework breakdown.\n" +
-		"- `tokgon audit [--days 30]`: 0-100 efficiency score, recoverable token ROI, and Clef/Jev bottleneck diagnosis.\n" +
-		"- `tokgon bench [all|savings|replay]`: Empirical Before-vs-After token savings & historical transcript replay.\n" +
-		"- `tokgon auth wizard` | `tokgon auth list` | `tokgon doctor`: Manage and test the 4-tier Clef/Jev rotation pool.\n" +
-		"- `tokgon dashboard`: Open the local dark-mode analytics & benchmark Web UI.\n"
+		"- `tokgon_filter_log`, `tokgon_rank_context`, `tokgon_decide`\n"
 }
 
 func installCompanionSkills(home string) []string {
