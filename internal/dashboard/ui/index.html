@@ -2063,8 +2063,17 @@ document.getElementById('mobileMenuBtn').addEventListener('click', () => {
 });
 document.getElementById('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
 
+let SERVER_OFFLINE = false;
+let offlineFailures = 0;
+
 function updateLiveBtnUI() {
   const b = document.getElementById('liveToggleBtn');
+  if (SERVER_OFFLINE) {
+    b.textContent = LANG === 'vi' ? '⚠ Mất kết nối (bật: tokgon dashboard -d)' : '⚠ Server offline (run: tokgon dashboard -d)';
+    b.style.color = '#f87171';
+    b.style.borderColor = 'rgba(239,68,68,0.4)';
+    return;
+  }
   b.textContent = LIVE_ON ? t('liveOn') : t('liveOff');
   b.style.color = LIVE_ON ? 'var(--brand)' : 'var(--text-muted)';
   b.style.borderColor = LIVE_ON ? 'rgba(16,185,129,0.3)' : 'var(--border)';
@@ -2150,6 +2159,11 @@ async function loadData(withSync = false, forceUser = false) {
     const res = await fetch('/api/summary?' + qs.toString(), { signal: ctrl.signal });
     const data = await res.json();
     if (seq !== summaryReqSeq || !data.ok) return;
+    if (SERVER_OFFLINE || offlineFailures > 0) {
+      SERVER_OFFLINE = false;
+      offlineFailures = 0;
+      updateLiveBtnUI();
+    }
     LAST_DATA = data;
     if (!SELECTED_SESSION && data.inspected_session && data.inspected_session.found) {
       SELECTED_SESSION = data.inspected_session.raw_id;
@@ -2158,7 +2172,14 @@ async function loadData(withSync = false, forceUser = false) {
       }
     }
     renderAll(data);
-  } catch (_) {
+  } catch (err) {
+    if (!err || err.name !== 'AbortError') {
+      offlineFailures++;
+      if (offlineFailures >= 2 && !SERVER_OFFLINE) {
+        SERVER_OFFLINE = true;
+        updateLiveBtnUI();
+      }
+    }
   } finally {
     if (activeSummaryAbort === ctrl) activeSummaryAbort = null;
   }
@@ -2268,9 +2289,21 @@ function updateDrawerNavBtns() {
   }
 }
 
+function findLocalLogRecord(logId) {
+  if (!LAST_DATA) return null;
+  const fromLogs = (LAST_DATA.decision_logs || []).find(x => Number(x.id) === Number(logId));
+  if (fromLogs) return fromLogs;
+  if (LAST_DATA.inspected_session && Array.isArray(LAST_DATA.inspected_session.recent_calls)) {
+    const fromSess = LAST_DATA.inspected_session.recent_calls.find(x => Number(x.id) === Number(logId));
+    if (fromSess) return fromSess;
+  }
+  return null;
+}
+
 async function openLogDrawer(logId, listIds) {
   if (!logId || logId <= 0) return;
-  DRAWER_STATE = { open: true, kind: 'log', logId, logIdsList: listIds || [], cachedLog: null };
+  const localRec = findLocalLogRecord(logId);
+  DRAWER_STATE = { open: true, kind: 'log', logId, logIdsList: listIds || [], cachedLog: localRec || null };
   updateDrawerNavBtns();
   openDrawerShell();
 
@@ -2278,14 +2311,40 @@ async function openLogDrawer(logId, listIds) {
     tr.classList.toggle('row-active', Number(tr.getAttribute('data-logid')) === logId);
   });
 
+  // Render immediately in 0ms from in-memory summary payload so Drawer is NEVER blank even if terminal stopped!
+  if (localRec) {
+    renderDrawerLogContent(localRec);
+    if (localRec.request_payload || localRec.response_payload || !localRec.has_payload) {
+      return;
+    }
+  } else {
+    document.getElementById('drawerTitle').textContent = t('dwCallTitle', { id: logId, task: '...' });
+    document.getElementById('drawerMeta').textContent = '...';
+    document.getElementById('drawerBody').innerHTML = `<div class="io-surface" style="color:var(--text-sec);">Đang tải chi tiết gói tin...</div>`;
+  }
+
   try {
     const res = await fetch('/api/router/log?id=' + encodeURIComponent(logId));
     const d = await res.json();
     if (d.ok && d.log && DRAWER_STATE.open && DRAWER_STATE.logId === logId) {
       DRAWER_STATE.cachedLog = d.log;
       renderDrawerLogContent(d.log);
+    } else if (!localRec && DRAWER_STATE.open && DRAWER_STATE.logId === logId) {
+      document.getElementById('drawerBody').innerHTML = `<div class="io-surface" style="color:#fca5a5;">Không tìm thấy bản ghi #${esc(logId)}: ${esc((d && d.error) || 'Empty')}</div>`;
     }
-  } catch (_) {}
+  } catch (_) {
+    SERVER_OFFLINE = true;
+    updateLiveBtnUI();
+    if (!localRec && DRAWER_STATE.open && DRAWER_STATE.logId === logId) {
+      document.getElementById('drawerBody').innerHTML = `
+        <div class="io-surface" style="border-color:rgba(239,68,68,0.35);color:#fca5a5;">
+          <b>⚠ Mất kết nối tới máy chủ Dashboard tại 127.0.0.1</b>
+          <div style="color:var(--text-sec);margin-top:6px;">Cửa sổ Terminal chạy <code>tokgon dashboard</code> trên máy này đã bị tắt. Hãy mở Terminal và chạy lệnh chạy ngầm không cần giữ cửa sổ:</div>
+          <div class="mono" style="margin-top:8px;padding:8px 10px;background:#07080a;border-radius:6px;color:var(--brand);">tokgon dashboard -d</div>
+        </div>
+      `;
+    }
+  }
 }
 
 function humanAnswerKeyLabel(caller, key, reqObj) {

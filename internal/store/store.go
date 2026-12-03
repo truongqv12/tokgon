@@ -94,12 +94,13 @@ type LogFilterEvent struct {
 }
 
 func Open(dbPath string) (*Store, error) {
-	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)", dbPath)
+	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout(8000)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)", dbPath)
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
-	db.SetMaxOpenConns(1)
+	db.SetMaxOpenConns(4)
+	db.SetMaxIdleConns(2)
 	s := &Store{db: db}
 	if err := s.migrate(); err != nil {
 		_ = db.Close()
@@ -1021,8 +1022,10 @@ LIMIT ?`, limit)
 			r.CacheHit = hit == 1
 			r.HasPayload = r.RequestPayload != "" || r.ResponsePayload != ""
 			populateHumanIO(&r)
-			r.RequestPayload = ""
-			r.ResponsePayload = ""
+			if len(r.RequestPayload)+len(r.ResponsePayload) > 20000 {
+				r.RequestPayload = ""
+				r.ResponsePayload = ""
+			}
 			out = append(out, r)
 		}
 	}
@@ -1652,8 +1655,10 @@ ORDER BY id DESC`, inClause), args...)
 				d.CacheHit = hit == 1
 				d.HasPayload = d.RequestPayload != "" || d.ResponsePayload != ""
 				populateHumanIO(&d)
-				d.RequestPayload = ""
-				d.ResponsePayload = ""
+				if len(d.RequestPayload)+len(d.ResponsePayload) > 20000 {
+					d.RequestPayload = ""
+					d.ResponsePayload = ""
+				}
 				res.LiveRouterCalls++
 				res.SessionRawTokens += int64(d.RawTokens)
 				res.SessionKeptTokens += int64(d.KeptTokens)

@@ -14,6 +14,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -137,6 +138,9 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 	if port <= 0 {
 		port = 19460
 	}
+	var syncMu sync.Mutex
+	var lastSyncAt time.Time
+
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -161,7 +165,12 @@ func Serve(port int, autoOpen bool, st *store.Store) error {
 		}
 
 		if doSync {
-			_, _ = indexer.SyncAll(st, false)
+			syncMu.Lock()
+			if time.Since(lastSyncAt) >= 3*time.Second {
+				_, _ = indexer.SyncAll(st, false)
+				lastSyncAt = time.Now()
+			}
+			syncMu.Unlock()
 		}
 
 		cfg, _ := config.Load()
@@ -663,6 +672,70 @@ func requestPreviousInstanceShutdown(addr string) {
 	if err == nil && resp != nil {
 		_ = resp.Body.Close()
 	}
+}
+
+func IsDashboardRunning(port int) bool {
+	if port <= 0 {
+		port = 19460
+	}
+	client := &http.Client{Timeout: 350 * time.Millisecond}
+	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/", port))
+	if err != nil || resp == nil {
+		return false
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
+}
+
+func StopBackgroundDaemon(port int) bool {
+	if port <= 0 {
+		port = 19460
+	}
+	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	if !IsDashboardRunning(port) {
+		return false
+	}
+	requestPreviousInstanceShutdown(addr)
+	for i := 0; i < 10; i++ {
+		time.Sleep(60 * time.Millisecond)
+		if !IsDashboardRunning(port) {
+			return true
+		}
+	}
+	return true
+}
+
+func StartBackgroundDaemon(exePath string, port int, autoOpen bool) (string, error) {
+	if port <= 0 {
+		port = 19460
+	}
+	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	if IsDashboardRunning(port) {
+		requestPreviousInstanceShutdown(addr)
+		time.Sleep(180 * time.Millisecond)
+	}
+
+	cmd := exec.Command(exePath, "dashboard", "--port", strconv.Itoa(port), "--no-open")
+	cmd.Stdin = nil
+	cmd.Stdout = nil
+	cmd.Stderr = nil
+	configureDetachedProcess(cmd)
+	if err := cmd.Start(); err != nil {
+		return "", err
+	}
+	_ = cmd.Process.Release()
+
+	url := "http://" + addr
+	for i := 0; i < 30; i++ {
+		time.Sleep(100 * time.Millisecond)
+		if IsDashboardRunning(port) {
+			if autoOpen && !config.IsHeadlessOrSSH() {
+				openBrowser(url)
+			}
+			return url, nil
+		}
+	}
+	return url, nil
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

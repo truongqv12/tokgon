@@ -673,10 +673,9 @@ func fileContains(path, sub string) bool {
 func lightweightPolicyRule(withFrontmatter bool) string {
 	body := "# Tokgon System-1 Context & Log Diet\n\n" +
 		"## Rule\n" +
-		"- **Noisy logs / command outputs (>200 lines):** Never dump raw build, test, stacktrace, or server logs into context. Filter via CLI `tokgon filter-log --file <path> --query \"<error>\"` (or `<cmd> 2>&1 | tokgon filter-log --query \"<error>\"`), or call MCP `tokgon_filter_log`.\n" +
-		"- **Unfamiliar repo / module exploration:** Before reading 5+ candidate files to locate a feature or bug, run `tokgon rank-context --repo <dir> --query \"<task>\"` (or MCP `tokgon_rank_context`) so Clef/Jev ranks the exact top files first.\n" +
-		"- **Fast System-1 checks:** Use MCP `tokgon_decide` (`noul` / `choice` / `score`) for lightweight binary/categorical checks at 0 output tokens.\n" +
-		"- Run short commands and direct known-file reads normally without overhead.\n"
+		"- **Noisy build/test/server commands (>150 lines expected):** Pipe command output directly through CLI `<cmd> 2>&1 | tokgon filter-log --query \"<error or goal>\"` (or `tokgon filter-log --file <log_path> --query \"<error>\"`) so Clef/Jev strips repetitive noise before it enters context.\n" +
+		"- **Unfamiliar code repo exploration (>20 source files):** Run CLI `tokgon rank-context --repo <dir> --query \"<bug or feature>\"` first in terminal to get the top 8 scored source files before opening candidate files one by one.\n" +
+		"- **Skip on non-code tasks:** Do not run `tokgon` for short commands, known direct file reads, or Office/document folders (`.docx`, `.xlsx`, `.pdf`).\n"
 	if !withFrontmatter {
 		return body
 	}

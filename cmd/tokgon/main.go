@@ -300,11 +300,18 @@ func cmdUpdate(args []string) {
 		_ = config.Save(cfg)
 	}
 
+	wasRunning := dashboard.IsDashboardRunning(cfg.DashboardPort)
 	res, err := updater.SelfUpdate(ctx, *repo, config.Version, includeRC, exe)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Self-update failed: %v\n", err)
 		os.Exit(1)
 	}
+	// Sync all PATH binaries, MCP entries, rules, and companion skills automatically
+	_, _ = installer.SetupGlobal(res.UpdatedBinary, true)
+	if wasRunning {
+		_, _ = dashboard.StartBackgroundDaemon(res.UpdatedBinary, cfg.DashboardPort, false)
+	}
+
 	if *asJSON {
 		outJSON(res)
 		return
@@ -314,17 +321,48 @@ func cmdUpdate(args []string) {
 		return
 	}
 	fmt.Printf("Successfully updated Tokgon v%s -> v%s (SHA-256 verified) at %s!\n", res.CurrentVersion, res.LatestVersion, res.UpdatedBinary)
+	if wasRunning {
+		fmt.Printf("Restarted background Tokgon Dashboard at http://127.0.0.1:%d\n", cfg.DashboardPort)
+	}
 }
 
 func cmdDashboard(args []string) {
-	cfg, st, _ := openApp()
-	defer st.Close()
+	cfg, _ := config.Load()
 
 	fs := flag.NewFlagSet("dashboard", flag.ExitOnError)
 	port := fs.Int("port", cfg.DashboardPort, "Local HTTP port")
 	noOpen := fs.Bool("no-open", false, "Do not open browser automatically")
+	daemon := fs.Bool("d", false, "Run Dashboard in background (detached daemon)")
+	daemonLong := fs.Bool("daemon", false, "Run Dashboard in background (detached daemon)")
+	stopDaemon := fs.Bool("stop", false, "Stop running background Dashboard")
 	_ = fs.Parse(args)
 
+	if *stopDaemon || (fs.NArg() > 0 && strings.EqualFold(fs.Arg(0), "stop")) {
+		if dashboard.StopBackgroundDaemon(*port) {
+			fmt.Printf("Stopped Tokgon Dashboard on http://127.0.0.1:%d\n", *port)
+		} else {
+			fmt.Printf("No Tokgon Dashboard running on port %d.\n", *port)
+		}
+		return
+	}
+
+	if *daemon || *daemonLong {
+		exe, err := os.Executable()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Cannot resolve executable path: %v\n", err)
+			os.Exit(1)
+		}
+		url, err := dashboard.StartBackgroundDaemon(exe, *port, !*noOpen)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed starting background dashboard: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Tokgon Dashboard running in background at %s (stop with: tokgon dashboard --stop)\n", url)
+		return
+	}
+
+	_, st, _ := openApp()
+	defer st.Close()
 	_, _ = indexer.SyncAll(st, false)
 	if err := dashboard.Serve(*port, !*noOpen, st); err != nil {
 		fmt.Fprintf(os.Stderr, "Dashboard error: %v\n", err)
